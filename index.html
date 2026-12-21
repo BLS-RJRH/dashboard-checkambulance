@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ระบบสรุปประวัติการตรวจเช็ครถพยาบาลรายเดือน">
+<title>Ambulance Monthly Inspection | Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap');
+:root{--navy:#142c4b;--blue:#2456a5;--muted:#64748b;--line:#e3eaf1;--bg:#f3f6fa;--green:#087c59;--amber:#b87512;--red:#bf4350;--white:#fff}*{box-sizing:border-box}body{margin:0;color:#172e48;background:var(--bg);font-family:Sarabun,"Segoe UI",sans-serif;font-size:16px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:inherit}header{background:var(--navy);color:white;padding:18px 34px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative}header .brand{display:flex;align-items:center;gap:13px}header .mark{width:46px;height:46px;border-radius:13px;background:#294867;display:grid;place-items:center;font-size:28px;color:#fff}header strong{font-size:17px;letter-spacing:.03em}header small{display:block;color:#b9cce1;font-size:13px;margin-top:3px}.head-right{display:flex;align-items:center;gap:12px}.mode{background:#294767;color:#e8f0fa;padding:7px 12px;border-radius:8px;font-size:13px;white-space:nowrap}.settings{border:1px solid #52708e;background:transparent;color:white;border-radius:8px;padding:8px 13px;white-space:nowrap}main{max-width:1500px;margin:auto;padding:30px 32px 44px}.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:22px}.eyebrow{font-size:13px;color:#2e659e;font-weight:800;letter-spacing:.09em;margin-bottom:7px}h1{font-size:clamp(25px,3vw,36px);margin:0;line-height:1.25;letter-spacing:-.02em}p{color:var(--muted);margin:7px 0 0;line-height:1.55}.date-label{color:var(--muted);font-size:14px;text-align:right;white-space:nowrap}.panel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 20px #243c5907}.filters{display:grid;grid-template-columns:1fr .7fr 1.5fr auto auto auto;gap:12px;align-items:end;padding:20px;margin-bottom:20px}.field label{display:block;font-weight:700;font-size:14px;margin-bottom:7px}.field select,.field input{width:100%;padding:11px 12px;color:var(--navy);border:1px solid #d3dfea;border-radius:9px;background:#fff;min-width:0}.btn{font-weight:700;border-radius:9px;border:0;padding:12px 16px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px}.primary{background:#2456a5;color:white}.secondary{background:#f3f6fa;color:#37536e;border:1px solid #dce5ee}.export{background:#087c59;color:white}.btn:hover:not(:disabled){filter:brightness(.94)}.status-line{margin:0 0 18px;padding:11px 14px;border-radius:10px;background:#eaf2fd;color:#315d94;font-size:14px;display:flex;align-items:center;gap:8px}.status-line.error{background:#fdecec;color:#ad3030}.status-line.success{background:#e7f7ef;color:#087c59}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.stat{padding:18px 20px;position:relative;overflow:hidden}.stat .stat-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:20px;margin-bottom:12px}.stat:nth-child(1) .stat-icon{background:#e9f1fc;color:#2456a5}.stat:nth-child(2) .stat-icon{background:#e4f5ef;color:#087c59}.stat:nth-child(3) .stat-icon{background:#edf1fc;color:#655ac4}.stat:nth-child(4) .stat-icon{background:#fff0ed;color:#bf4350}.stat-label{font-size:14px;color:#5e7085;font-weight:600}.stat-value{font-size:35px;font-weight:800;line-height:1.25;margin-top:4px;font-variant-numeric:tabular-nums}.stat-sub{font-size:13px;color:var(--muted);margin-top:4px}.twocol{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-bottom:20px}.section{padding:22px}.section-head{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:18px}.section-head h2{font-size:19px;margin:0}.section-head small{color:var(--muted);font-size:13px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.weekday{text-align:center;color:var(--muted);font-size:13px;padding:3px}.day{border:1px solid #e6ecf3;background:#f7f9fb;color:#94a3b8;border-radius:8px;min-height:51px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:15px;font-weight:700}.day span{font-weight:500;font-size:11px}.day.checked{background:#e3f4ec;color:#176f51;border-color:#c5e8da}.day.issue{background:#fff0e4;color:#a95a19;border-color:#f8d8bc}.day.future{background:#fff;border-style:dashed}.day.selected{outline:2px solid #2456a5;outline-offset:1px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:14px 0 0}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}.bars{display:flex;flex-direction:column;gap:19px;margin:12px 0 24px}.bar-label{display:flex;justify-content:space-between;font-weight:600;font-size:14px;gap:12px;margin-bottom:7px}.track{height:12px;border-radius:5px;background:#e8eef6;overflow:hidden}.fill{height:100%;border-radius:5px;background:#2b65b2;transition:width .2s}.vehicle-mini{border-top:1px solid var(--line);padding-top:17px}.vehicle-mini h3{font-size:15px;margin:0 0 10px}.vehicle-line{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:8px 0;border-bottom:1px solid #f0f3f7}.vehicle-line:last-child{border:0}.history{overflow:hidden}.history .section-head{margin:0;padding:21px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:775px}th,td{padding:13px 17px;border-bottom:1px solid #edf1f5;text-align:left;font-size:14px;white-space:nowrap}th{background:#edf3f9;color:#3f5870;font-weight:700}tbody tr:hover{background:#f8fbff}.pill{font-size:12px;font-weight:700;display:inline-block;padding:4px 9px;border-radius:7px;color:#087c59;background:#e4f5ef}.pill.bad{color:#ae3844;background:#ffebeb}.pill.unknown{background:#fff4dc;color:#9a650e}.view{border:1px solid #d7e4f1;border-radius:7px;background:white;color:#2456a5;padding:6px 10px;font-size:13px;font-weight:700}.empty{padding:35px;text-align:center;color:var(--muted)}.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 21px;font-size:14px;color:var(--muted)}.pager button{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:white;color:#2456a5}.footer{color:#78899d;text-align:center;font-size:13px;margin-top:20px}dialog{width:min(650px,calc(100% - 28px));padding:24px;border:1px solid var(--line);border-radius:16px;color:var(--navy);max-height:85vh;overflow:auto;box-shadow:0 20px 80px #0e203c55}dialog::backdrop{background:#12294599}dialog h2{margin:0 0 8px}dialog .field{margin:15px 0}.dialog-actions{display:flex;justify-content:end;gap:10px;margin-top:20px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.detail-item{padding:10px;background:#f4f7fb;border:2px solid transparent;border-radius:8px;overflow-wrap:anywhere}.detail-item b{display:block;font-size:13px;color:#57718b;margin-bottom:5px}.detail-item strong{font-size:15px;white-space:pre-wrap}.detail-item.is-abnormal{background:#fff0f0;border-color:#dc2626}.detail-item.is-abnormal b{color:#b91c1c}.detail-item.is-abnormal strong{color:#b91c1c;font-weight:800}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #81b2ee;outline-offset:2px}@media(max-width:1100px){.filters{grid-template-columns:1fr 1fr 1.5fr}.filters .btn{width:100%}}@media(max-width:760px){header{padding:14px 15px}header strong{font-size:14px}header small{font-size:11px}.mark{display:none!important}.head-right{gap:7px}.mode{font-size:11px;padding:6px}.settings{padding:7px;font-size:12px}main{padding:22px 14px}.intro{align-items:start}.date-label{display:none}.filters{grid-template-columns:1fr 1fr;padding:14px;gap:10px}.filters .car{grid-column:1/-1}.filters .export{grid-column:1/-1}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:14px}.stat-value{font-size:28px}.twocol{grid-template-columns:1fr}.section{padding:15px}.day{min-height:42px}.calendar{gap:4px}.section-head h2{font-size:17px}.detail-grid{grid-template-columns:1fr}.pager{flex-wrap:wrap}.intro h1{font-size:26px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><span class="mode" id="mode">ยังไม่เชื่อมต่อ</span><button class="settings" id="settings">⚙ รหัสเข้าถึง</button></div></header>
+<main>
+<div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p>ติดตามประวัติการตรวจและส่งออกรายงานประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
+<form class="panel filters" id="filters">
+<div class="field"><label for="month">เดือน</label><select id="month"></select></div>
+<div class="field"><label for="year">ปี พ.ศ.</label><select id="year"></select></div>
+<div class="field car"><label for="car">รถพยาบาล</label><select id="car"><option value="all">รถพยาบาลทั้งหมด</option><option value="51">รถพยาบาล 51 (RJR51)</option><option value="52">รถพยาบาล 52 (RJR52)</option><option value="53">รถพยาบาล 53 (RJR53)</option></select></div>
+<button class="btn primary" type="submit">⌕ ค้นหา</button><button class="btn secondary" type="button" id="reset">↻ ล้างข้อมูล</button><button class="btn export" type="button" id="export">▤ Export Excel</button>
+</form>
+<div role="status" class="status-line" id="notice">กรุณากรอก Access key เพื่อเชื่อมต่อฐานข้อมูล Google Sheets</div>
+<section class="stats" aria-label="ภาพรวมการตรวจ">
+<div class="panel stat"><div class="stat-icon">☷</div><div class="stat-label">บันทึกการตรวจทั้งหมด</div><div class="stat-value" id="total">—</div><div class="stat-sub">รายการในเดือนที่เลือก</div></div>
+<div class="panel stat"><div class="stat-icon">✓</div><div class="stat-label">วันที่มีการตรวจ</div><div class="stat-value" id="days">—</div><div class="stat-sub">นับวันที่ไม่ซ้ำ</div></div>
+<div class="panel stat"><div class="stat-icon">✚</div><div class="stat-label">รถที่มีข้อมูล</div><div class="stat-value" id="cars">—</div><div class="stat-sub">จำนวนคันที่มีรายการ</div></div>
+<div class="panel stat"><div class="stat-icon">!</div><div class="stat-label">พบผลผิดปกติ</div><div class="stat-value" id="issues">—</div><div class="stat-sub">รายการที่ระบุว่า “ผิดปกติ”</div></div>
+</section>
+<div class="twocol">
+<section class="panel section"><div class="section-head"><div><h2>ปฏิทินการตรวจเช็ค</h2><small>เลือกวันที่เพื่อกรองประวัติ</small></div><small id="calTitle">—</small></div><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#79c7a3"></i>มีการตรวจ</span><span><i class="dot" style="background:#e8a562"></i>พบผิดปกติ</span><span><i class="dot" style="background:#dbe3eb"></i>ยังไม่มีบันทึก</span></div></section>
+<section class="panel section"><div class="section-head"><div><h2>จำนวนการตรวจแยกตามเวร</h2><small>นับรายการที่บันทึกจริง</small></div></div><div class="bars" id="bars"></div><div class="vehicle-mini"><h3>จำนวนรายการตามรถพยาบาล</h3><div id="vehicleStats"></div></div></section>
+</div>
+<section class="panel history"><div class="section-head"><div><h2>ประวัติการตรวจเช็ค</h2><small id="tableTitle">—</small></div><button class="view" id="clearDay" hidden>แสดงทุกวันที่</button></div><div class="table-wrap"><table><thead><tr><th>วันที่ / เวลา</th><th>รถพยาบาล</th><th>เวร</th><th>ผู้ตรวจ</th><th>เลขไมล์ (กม.)</th><th>สถานะตรวจ</th><th>รายละเอียด</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="empty" hidden>ไม่พบข้อมูลตามเงื่อนไข</div></div><div class="pager"><span id="count">0 รายการ</span><div><button id="prev">ก่อนหน้า</button> <span id="page">1 / 1</span> <button id="next">ถัดไป</button></div></div></section>
+<div class="footer">ข้อมูลอ้างอิงจากวันที่ใน Col A · A–AQ จำนวน 43 คอลัมน์ · ไม่แก้ไขข้อมูลต้นฉบับ</div>
+</main>
+<dialog id="configDialog"><h2>เข้าสู่ระบบ Dashboard</h2><p>เชื่อมต่อกับฐานข้อมูล Google Sheets ของหน่วยงานโดยตรง กรุณากรอก Dashboard access key ที่สร้างจาก Code.gs เพื่อดูข้อมูลจริง</p><div class="field"><label for="accessKey">Dashboard access key</label><input id="accessKey" type="password" autocomplete="off" placeholder="กรอกรหัสเข้าถึง Dashboard" spellcheck="false"></div><p id="connectError" role="alert" style="color:#bf4350"></p><div class="dialog-actions"><button class="btn secondary" id="disconnect" hidden>ออกจากระบบ</button><button class="btn secondary" id="cancelConfig">ยกเลิก</button><button class="btn primary" id="connect">เชื่อมต่อ</button></div></dialog>
+<dialog id="detailDialog"><h2>รายละเอียดการตรวจเช็ค</h2><p id="detailSub"></p><div id="detailGrid" class="detail-grid"></div><div class="dialog-actions"><button class="btn secondary" id="closeDetail">ปิด</button></div></dialog>
+<script>
+const HEADERS = ["ประทับเวลา", "ชื่อผู้บันทึกรายการที่ตรวจสอบ", "เวรทำการ", "รถที่ตรวจ", "เลขไมล์", "ความสะอาดภายใน", "ระบบของเหลวในเครื่อง [น้ำมันเครื่อง]", "ระบบของเหลวในเครื่อง [น้ำมันพาวเวอร์]", "ระบบของเหลวในเครื่อง [น้ำมันเบรค]", "ระบบของเหลวในเครื่อง [น้ำยาหล่อเย็น]", "สัญญาณเสียง [สัญญาณแตร]", "สัญญาณเสียง [สัญญาณไซเรน]", "ระบบส่องแสงสว่างตัวรถ [ไฟหรี่]", "ระบบส่องแสงสว่างตัวรถ [ไฟสูง]", "ระบบส่องแสงสว่างตัวรถ [ไฟเลี้ยว]", "ระบบส่องแสงสว่างตัวรถ [ไฟถอย]", "ระบบส่องแสงสว่างตัวรถ [ไฟเบรค]", "ระบบส่องแสงสว่างตัวรถ [ไฟตัดหมอก]", "ระบบส่องแสงสว่างตัวรถ [ไฟฉุกเฉิน]", "ระบบส่องแสงสว่างตัวรถ [ไฟห้องหัตถการ]", "สัญญาณไฟวับวาบรอบคัน [ชุดบนหน้า - หลัง]", "สัญญาณไฟวับวาบรอบคัน [ชุดฝากระโปรง - ซ้ายขวา]", "สัญญาณไฟวับวาบรอบคัน [ไฟฝาท้าย]", "สัญญาณไฟวับวาบรอบคัน [สปอร์ตไลท์ด้านขวา]", "สัญญาณไฟวับวาบรอบคัน [สปอร์ตไลท์ด้านซ้าย]", "ลมยางหน้า", "ลมยางหลัง", "ระบบปรับอากาศ [เครื่องปรับอากาศห้องคนขับ]", "ระบบปรับอากาศ [เครื่องปรับอากาศห้องหัตถการ]", "ระบบปรับอากาศ [เครื่องฟอกอากาศ]", "ระบบปรับอากาศ [พัดลมดูดอากาศ]", "กล้องหน้ารถ", "Telemedicine [กล้อง]", "Telemedicine [ไมค์]", "Telemedicine [ลำโพง]", "วิทยุสื่อสาร [รับสัญญาณ]", "วิทยุสื่อสาร [ทดสอบสัญญาณกับแม่โซน]", "ถังอ๊อกซิเจน [ขนาด G ถังที่ 1]", "ถังอ๊อกซิเจน [ขนาด G ถังที่ 2]", "ถังอ๊อกซิเจน [ขนาด D ถังที่ 1]", "ถังอ๊อกซิเจน [ขนาด D ถังที่ 2 (สำรอง)]", "ระดับน้ำมันเชื้อเพลิง", "แบตเตอร์รี่"];
+const $=id=>document.getElementById(id);
+const MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const CAR_NAMES={'51':'รถพยาบาล 51','52':'รถพยาบาล 52','53':'รถพยาบาล 53'};
+const carCode=v=>(String(v??'').match(/RJR\s*(51|52|53)\b/i)||String(v??'').match(/^(?:รถพยาบาล\s*)?(51|52|53)$/)||[])[1]||'';
+const shift=v=>String(v??'').trim().replace(/^เวร\s*/,'');
+const checkCols=Array.from({length:32},(_,i)=>i+5).concat(42);
+const abnormal=r=>checkCols.some(i=>String(r[i]).trim()==='ผิดปกติ');
+const unconfirmed=r=>checkCols.some(i=>String(r[i]??'').trim()!=='ปกติ'&&String(r[i]??'').trim()!=='ผิดปกติ');
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});
+const current={month:Number(today.month),year:Number(today.year)};
+const fmt=n=>Number(n).toLocaleString('th-TH');
+const dateLabel=s=>{const [date,time]=String(s).split(' '),[y,m,d]=date.split('-');return y&&m&&d?d+'/'+m+'/'+(Number(y)+543)+(time?' '+time.slice(0,5):''):s};
+// Production API — URL is public configuration; never insert the private access key here.
+const googleAppsScriptUrl = "https://script.google.com/macros/s/AKfycbzyFX7H6fUhte4-Q8WBl6VL01_e6OKT3DG_bPqXdMTcmz1QKBeSr518opAQ-SfoJeiW/exec";
+let key='',state=null,page=1,selectedDay=null,busy=false,requestId=0;
+const pageSize=10;
+function fillFilters(){MONTHS.forEach((m,i)=>$('month').add(new Option(m,i+1)));for(let y=current.year+1;y>=2000;y--)$('year').add(new Option(y+543,y+543));defaults()}
+function defaults(){$('month').value=current.month;$('year').value=current.year+543;$('car').value='all'}
+const filters=()=>({month:Number($('month').value),year:Number($('year').value)-543,car:$('car').value});
+function notice(msg,type=''){$('notice').className='status-line'+(type?' '+type:'');$('notice').textContent=msg}
+function setBusy(v){busy=v;$('filters').querySelector('button[type=submit]').disabled=v;$('export').disabled=v||!state;$('settings').disabled=v}
+async function api(action,f){
+ if(!key)throw Error('กรุณากรอกรหัสเข้าถึง Dashboard');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),100000);
+ try{
+  const response=await fetch(googleAppsScriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...f,action,access_key:key}),redirect:'follow',signal:controller.signal,cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  let data;try{data=await response.json()}catch{throw Error('API ไม่ได้ส่ง JSON กลับมา กรุณาตรวจสอบการ Deploy Web App')}
+  if(!data||data.status!=='success')throw Error(data?.message||'API error');
+  return data;
+ }catch(e){if(e.name==='AbortError')throw Error('หมดเวลารอการตอบกลับจาก GAS');throw e}
+ finally{clearTimeout(timer)}
+}
+async function search(){
+ if(!key){notice('กรุณากรอก Access key เพื่อค้นหาข้อมูลจริง');openAccessDialog();return}
+ const id=++requestId,f=filters();
+ setBusy(true);state=null;selectedDay=null;page=1;render();
+ $('mode').textContent='กำลังเชื่อมต่อ';notice('กำลังค้นหาข้อมูลจาก Google Sheets…');
+ try{
+  const result=await api('dashboard',f);
+  if(id!==requestId)return;
+  if(!Array.isArray(result.rows)||result.rows.some(r=>!Array.isArray(r)||r.length!==43||typeof r[0]!=='string')||JSON.stringify(result.headers)!==JSON.stringify(HEADERS))throw Error('โครงสร้างข้อมูล API ไม่ตรงกับ A–AQ');
+  state={...result,filter:f};render();
+  const meta=result.meta||{};
+  $('mode').textContent='เชื่อมต่อ GAS แล้ว';
+  notice('เชื่อมต่อ GAS สำเร็จ · พบ '+fmt(result.rows.length)+' รายการ'+(meta.skippedDates?' · พบแถววันที่ไม่ถูกต้องในฐานข้อมูล '+meta.skippedDates+' แถว':'')+(meta.unknownCars?' · ไม่รู้จักรหัสรถในเดือนนี้ '+meta.unknownCars+' แถว':''),'success');
+ }catch(e){
+  if(id===requestId){state=null;render();$('mode').textContent='เชื่อมต่อไม่สำเร็จ';notice('ค้นหาไม่สำเร็จ: '+e.message+' — ตรวจสอบการ Deploy และ Access key','error')}
+ }finally{if(id===requestId)setBusy(false)}
+}
+function render(){const r=state?.rows||[],f=state?.filter;for(const [id,v] of Object.entries({total:r.length,days:new Set(r.map(x=>x[0].slice(0,10))).size,cars:new Set(r.map(x=>carCode(x[3]))).size,issues:r.filter(abnormal).length}))$(id).textContent=state?fmt(v):'—';$('period').textContent=f?MONTHS[f.month-1]+' '+(f.year+543):'เลือกเดือนและปีเพื่อค้นหา';$('calTitle').textContent=f?MONTHS[f.month-1]+' '+(f.year+543):'—';renderCalendar(r,f);renderBars(r);renderTable();$('export').disabled=busy||!state}
+function renderCalendar(rows,f){let html=['จ','อ','พ','พฤ','ศ','ส','อา'].map(d=>'<div class="weekday">'+d+'</div>').join('');if(f){let offset=(new Date(f.year,f.month-1,1).getDay()+6)%7,days=new Date(f.year,f.month,0).getDate();html+='<div></div>'.repeat(offset);for(let d=1;d<=days;d++){const date=f.year+'-'+pad(f.month)+'-'+pad(d),daily=rows.filter(r=>r[0].startsWith(date)),isFuture=date>today.year+'-'+today.month+'-'+today.day;let cl=daily.some(abnormal)?'issue':daily.length?'checked':isFuture?'future':'';html+='<button type="button" class="day '+cl+(selectedDay===date?' selected':'')+'" data-day="'+date+'" aria-label="วันที่ '+d+' มี '+daily.length+' รายการ">'+d+'<span>'+(daily.length?daily.length+' รายการ':'—')+'</span></button>'}}$('calendar').innerHTML=html;document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>{selectedDay=selectedDay===btn.dataset.day?null:btn.dataset.day;page=1;renderCalendar(rows,f);renderTable()})}
+function renderBars(r){let values=['เช้า','บ่าย','ดึก','อื่นๆ'].map(sh=>({sh,v:r.filter(x=>sh==='อื่นๆ'?!['เช้า','บ่าย','ดึก'].includes(shift(x[2])):shift(x[2])===sh).length})).filter(x=>x.sh!=='อื่นๆ'||x.v);let max=Math.max(1,...values.map(x=>x.v));$('bars').innerHTML=values.map(x=>'<div><div class="bar-label"><span>เวร'+x.sh+'</span><span>'+fmt(x.v)+' ครั้ง</span></div><div class="track"><div class="fill" style="width:'+x.v/max*100+'%"></div></div></div>').join('');$('vehicleStats').innerHTML=Object.entries(CAR_NAMES).map(([c,name])=>'<div class="vehicle-line"><span>'+name+'</span><b>'+fmt(r.filter(x=>carCode(x[3])===c).length)+' รายการ</b></div>').join('')}
+function renderTable(){const rows=(state?.rows||[]).filter(r=>!selectedDay||r[0].startsWith(selectedDay));const pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.min(page,pages);const slice=rows.slice((page-1)*pageSize,page*pageSize);$('tbody').innerHTML=slice.map((r,i)=>'<tr><td>'+escapeHTML(dateLabel(r[0]))+'</td><td>'+escapeHTML(CAR_NAMES[carCode(r[3])]||r[3])+'</td><td>'+escapeHTML(shift(r[2]))+'</td><td>'+escapeHTML(r[1])+'</td><td>'+escapeHTML(r[4]===''?'—':typeof r[4]==='number'?fmt(r[4]):r[4])+'</td><td><span class="pill '+(abnormal(r)?'bad':unconfirmed(r)?'unknown':'')+'">'+(abnormal(r)?'ผิดปกติ':unconfirmed(r)?'ไม่ยืนยันครบ':'ปกติที่บันทึก')+'</span></td><td><button class="view" data-detail="'+i+'">ดูรายละเอียด</button></td></tr>').join('');document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(slice[Number(b.dataset.detail)]));$('empty').hidden=rows.length>0;$('count').textContent=fmt(rows.length)+' รายการ';$('page').textContent=page+' / '+pages;$('prev').disabled=page<=1;$('next').disabled=page>=pages;$('tableTitle').textContent=selectedDay?'วันที่ '+dateLabel(selectedDay):state?'ข้อมูลตามเดือนและรถที่ค้นหา':'กรุณากดค้นหาข้อมูล';$('clearDay').hidden=!selectedDay}
+function detail(r){$('detailSub').textContent=CAR_NAMES[carCode(r[3])]+' · '+dateLabel(r[0]);$('detailGrid').innerHTML=HEADERS.map((h,i)=>'<div class="detail-item'+(i>=5&&String(r[i]??"").trim()==="ผิดปกติ"?" is-abnormal":"")+'"><b>'+escapeHTML(h)+'</b><strong>'+escapeHTML(i===0?dateLabel(r[i]):r[i]===''||r[i]==null?'—':r[i])+'</strong></div>').join('');$('detailDialog').showModal()}
+$('filters').onsubmit=e=>{e.preventDefault();search()};
+$('reset').onclick=()=>{requestId++;setBusy(false);defaults();state=null;selectedDay=null;page=1;render();notice('ล้างตัวกรองและผลการค้นหาแล้ว · ข้อมูลในชีตไม่ถูกลบ')};
+$('prev').onclick=()=>{page--;renderTable()};$('next').onclick=()=>{page++;renderTable()};$('clearDay').onclick=()=>{selectedDay=null;page=1;render()};
+$('closeDetail').onclick=()=>$('detailDialog').close();
+function openAccessDialog(){
+ $('accessKey').value='';$('connectError').textContent='';
+ $('disconnect').hidden=!key;
+ // Keep the entered key in page memory only, never in localStorage or source.
+ if(!$('configDialog').open)$('configDialog').showModal();
+ $('accessKey').focus();
+}
+$('settings').onclick=openAccessDialog;
+$('cancelConfig').onclick=()=>$('configDialog').close();
+$('configDialog').addEventListener('close',()=>{$('accessKey').value='';$('connectError').textContent=''});
+$('disconnect').onclick=()=>{
+ requestId++;key='';state=null;selectedDay=null;page=1;setBusy(false);render();
+ $('mode').textContent='ยังไม่เชื่อมต่อ';$('configDialog').close();$('detailDialog').close();
+ $('detailGrid').innerHTML='';$('detailSub').textContent='';
+ notice('ออกจากระบบแล้ว · กรุณากรอกรหัสเข้าถึงใหม่');
+};
+$('connect').onclick=()=>{
+ const entered=$('accessKey').value.trim();
+ if(!entered){$('connectError').textContent='กรุณากรอก Dashboard access key';return}
+ key=entered;$('accessKey').value='';$('configDialog').close();search();
+};
+$('accessKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('connect').click()}});
+function download(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+$('export').onclick=async()=>{
+ if(!state||busy||!key)return;
+ setBusy(true);const f=state.filter,id=requestId;
+ try{
+  notice('กำลังสร้าง Excel สำหรับเดือนและรถที่ค้นหา…');
+  const data=await api('export',f);
+  if(id!==requestId)return;
+  if(typeof data.base64!=='string'||!data.base64||typeof data.filename!=='string'||!data.filename.toLowerCase().endsWith('.xlsx'))throw Error('API ไม่ได้ส่งไฟล์ Excel กลับมา');
+  download(Uint8Array.from(atob(data.base64),x=>x.charCodeAt(0)),data.filename);
+  notice('สร้างไฟล์ Excel แล้ว · รายงานใช้ผลค้นหาทั้งเดือน (ไม่จำกัดวันที่ในปฏิทิน)','success');
+ }catch(e){if(id===requestId)notice('Export ไม่สำเร็จ: '+e.message,'error')}
+ finally{if(id===requestId)setBusy(false)}
+};
+fillFilters();render();openAccessDialog();
+</script>
+</body>
+</html>
