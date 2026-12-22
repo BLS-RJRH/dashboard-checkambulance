@@ -10,17 +10,18 @@
 .footer .font-semibold{font-weight:600}
 .footer .text-slate-500{color:#64748b}
 [hidden]{display:none!important}
+@media(min-width:1101px){.filters.viewer-layout{grid-template-columns:1fr .7fr 1.5fr auto auto}}
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><span class="mode" id="mode">ยังไม่เชื่อมต่อ</span><button class="settings" id="settings">⚙ รหัสเข้าถึง</button></div></header>
 <main>
-<div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p>ติดตามประวัติการตรวจและส่งออกรายงานประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
+<div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p id="introText">ติดตามประวัติการตรวจประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
 <form class="panel filters" id="filters">
 <div class="field"><label for="month">เดือน</label><select id="month"></select></div>
 <div class="field"><label for="year">ปี พ.ศ.</label><select id="year"></select></div>
 <div class="field car"><label for="car">รถพยาบาล</label><select id="car"><option value="all">รถพยาบาลทั้งหมด</option><option value="51">รถพยาบาล 51 (RJR51)</option><option value="52">รถพยาบาล 52 (RJR52)</option><option value="53">รถพยาบาล 53 (RJR53)</option></select></div>
-<button class="btn primary" type="submit">⌕ ค้นหา</button><button class="btn secondary" type="button" id="reset">↻ ล้างข้อมูล</button><button class="btn export" type="button" id="export">▤ Export Excel</button>
+<button class="btn primary" type="submit">⌕ ค้นหา</button><button class="btn secondary" type="button" id="reset">↻ ล้างข้อมูล</button><button class="btn export" type="button" id="export" hidden disabled>▤ Export Excel</button>
 </form>
 <div role="status" class="status-line" id="notice">กรุณากรอก Access key เพื่อเชื่อมต่อฐานข้อมูล Google Sheets</div>
 <section class="stats" aria-label="ภาพรวมการตรวจ">
@@ -34,9 +35,9 @@
 <section class="panel section"><div class="section-head"><div><h2>จำนวนการตรวจแยกตามเวร</h2><small>นับรายการที่บันทึกจริง</small></div></div><div class="bars" id="bars"></div><div class="vehicle-mini"><h3>จำนวนรายการตามรถพยาบาล</h3><div id="vehicleStats"></div></div></section>
 </div>
 <section class="panel history"><div class="section-head"><div><h2>ประวัติการตรวจเช็ค</h2><small id="tableTitle">—</small></div><button class="view" id="clearDay" hidden>แสดงทุกวันที่</button></div><div class="table-wrap"><table><thead><tr><th>วันที่</th><th>รถพยาบาล</th><th>เวร</th><th>ผู้ตรวจ</th><th>เลขไมล์ (กม.)</th><th>สถานะตรวจ</th><th>รายละเอียด</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="empty" hidden>ไม่พบข้อมูลตามเงื่อนไข</div></div><div class="pager"><span id="count">0 รายการ</span><div><button id="prev">ก่อนหน้า</button> <span id="page">1 / 1</span> <button id="next">ถัดไป</button></div></div></section>
-<div class="footer">Developed by Chaichana &bull; EMS, Ruamjairak Hospital <span class="font-semibold text-slate-500">v1.1</span></div>
+<div class="footer">Developed by Chaichana &bull; EMS, Ruamjairak Hospital <span class="font-semibold text-slate-500">v1.2</span></div>
 </main>
-<dialog id="configDialog"><h2>เข้าสู่ระบบ Dashboard</h2><p>เชื่อมต่อกับฐานข้อมูล Google Sheets ของหน่วยงานโดยตรง กรุณากรอก Dashboard access key ที่สร้างจาก Code.gs เพื่อดูข้อมูลจริง</p><div class="field"><label for="accessKey">Dashboard access key</label><input id="accessKey" type="password" autocomplete="off" placeholder="กรอกรหัสเข้าถึง Dashboard" spellcheck="false"></div><p id="connectError" role="alert" style="color:#bf4350"></p><div class="dialog-actions"><button class="btn secondary" id="disconnect" hidden>ออกจากระบบ</button><button class="btn secondary" id="cancelConfig">ยกเลิก</button><button class="btn primary" id="connect">เชื่อมต่อ</button></div></dialog>
+<dialog id="configDialog"><h2>เข้าสู่ระบบ Dashboard</h2><p>เชื่อมต่อกับฐานข้อมูล Google Sheets ของหน่วยงานโดยตรง กรุณากรอก Dashboard access key ที่ผู้ดูแลระบบกำหนด เพื่อดูข้อมูลจริง</p><div class="field"><label for="accessKey">Dashboard access key</label><input id="accessKey" type="password" autocomplete="off" placeholder="กรอกรหัสเข้าถึง Dashboard" spellcheck="false"></div><p id="connectError" role="alert" style="color:#bf4350"></p><div class="dialog-actions"><button class="btn secondary" id="disconnect" hidden>ออกจากระบบ</button><button class="btn secondary" id="cancelConfig">ยกเลิก</button><button class="btn primary" id="connect">เชื่อมต่อ</button></div></dialog>
 <dialog id="detailDialog"><h2>รายละเอียดการตรวจเช็ค</h2><p id="detailSub"></p><div id="detailGrid" class="detail-grid"></div><div class="dialog-actions"><button class="btn secondary" id="closeDetail">ปิด</button></div></dialog>
 <script>
 const HEADERS = ["ประทับเวลา", "ชื่อผู้บันทึกรายการที่ตรวจสอบ", "เวรทำการ", "รถที่ตรวจ", "เลขไมล์", "ความสะอาดภายใน", "ระบบของเหลวในเครื่อง [น้ำมันเครื่อง]", "ระบบของเหลวในเครื่อง [น้ำมันพาวเวอร์]", "ระบบของเหลวในเครื่อง [น้ำมันเบรค]", "ระบบของเหลวในเครื่อง [น้ำยาหล่อเย็น]", "สัญญาณเสียง [สัญญาณแตร]", "สัญญาณเสียง [สัญญาณไซเรน]", "ระบบส่องแสงสว่างตัวรถ [ไฟหรี่]", "ระบบส่องแสงสว่างตัวรถ [ไฟสูง]", "ระบบส่องแสงสว่างตัวรถ [ไฟเลี้ยว]", "ระบบส่องแสงสว่างตัวรถ [ไฟถอย]", "ระบบส่องแสงสว่างตัวรถ [ไฟเบรค]", "ระบบส่องแสงสว่างตัวรถ [ไฟตัดหมอก]", "ระบบส่องแสงสว่างตัวรถ [ไฟฉุกเฉิน]", "ระบบส่องแสงสว่างตัวรถ [ไฟห้องหัตถการ]", "สัญญาณไฟวับวาบรอบคัน [ชุดบนหน้า - หลัง]", "สัญญาณไฟวับวาบรอบคัน [ชุดฝากระโปรง - ซ้ายขวา]", "สัญญาณไฟวับวาบรอบคัน [ไฟฝาท้าย]", "สัญญาณไฟวับวาบรอบคัน [สปอร์ตไลท์ด้านขวา]", "สัญญาณไฟวับวาบรอบคัน [สปอร์ตไลท์ด้านซ้าย]", "ลมยางหน้า", "ลมยางหลัง", "ระบบปรับอากาศ [เครื่องปรับอากาศห้องคนขับ]", "ระบบปรับอากาศ [เครื่องปรับอากาศห้องหัตถการ]", "ระบบปรับอากาศ [เครื่องฟอกอากาศ]", "ระบบปรับอากาศ [พัดลมดูดอากาศ]", "กล้องหน้ารถ", "Telemedicine [กล้อง]", "Telemedicine [ไมค์]", "Telemedicine [ลำโพง]", "วิทยุสื่อสาร [รับสัญญาณ]", "วิทยุสื่อสาร [ทดสอบสัญญาณกับแม่โซน]", "ถังอ๊อกซิเจน [ขนาด G ถังที่ 1]", "ถังอ๊อกซิเจน [ขนาด G ถังที่ 2]", "ถังอ๊อกซิเจน [ขนาด D ถังที่ 1]", "ถังอ๊อกซิเจน [ขนาด D ถังที่ 2 (สำรอง)]", "ระดับน้ำมันเชื้อเพลิง", "แบตเตอร์รี่"];
@@ -57,13 +58,22 @@ const mileageLabel=v=>String(v??'').trim().replace(/,/g,'')||'—';
 const dateLabel=s=>{const m=String(s??'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+(Number(m[1])+543):String(s??'').split(/[ T]/)[0]||'—'};
 // Production API — URL is public configuration; never insert the private access key here.
 const googleAppsScriptUrl = "https://script.google.com/macros/s/AKfycbzyFX7H6fUhte4-Q8WBl6VL01_e6OKT3DG_bPqXdMTcmz1QKBeSr518opAQ-SfoJeiW/exec";
-let key='',state=null,page=1,selectedDay=null,busy=false,requestId=0;
+let key='',role='',state=null,page=1,selectedDay=null,busy=false,requestId=0;
 const pageSize=10;
 function fillFilters(){MONTHS.forEach((m,i)=>$('month').add(new Option(m,i+1)));for(let y=current.year+1;y>=2000;y--)$('year').add(new Option(y+543,y+543));defaults()}
 function defaults(){$('month').value=current.month;$('year').value=current.year+543;$('car').value='all'}
 const filters=()=>({month:Number($('month').value),year:Number($('year').value)-543,car:$('car').value});
 function notice(msg,type=''){$('notice').className='status-line'+(type?' '+type:'');$('notice').textContent=msg}
-function setBusy(v){busy=v;$('filters').querySelector('button[type=submit]').disabled=v;$('export').disabled=v||!state;$('settings').disabled=v}
+function syncExport(){
+ const allowed=role==='admin';
+ $('export').hidden=!allowed;
+ $('export').disabled=!allowed||busy||!state||state.role!=='admin'||state.can_export!==true;
+ $('filters').classList.toggle('viewer-layout',!allowed);
+ $('introText').textContent=allowed?'ติดตามประวัติการตรวจและส่งออกรายงานประจำเดือน':'ติดตามประวัติการตรวจประจำเดือน';
+}
+function setRole(value){role=value==='admin'||value==='viewer'?value:'';syncExport()}
+function roleLabel(){return role==='admin'?'Admin · Export Excel':role==='viewer'?'Viewer · ดูข้อมูลเท่านั้น':'ยังไม่เชื่อมต่อ'}
+function setBusy(v){busy=v;$('filters').querySelector('button[type=submit]').disabled=v;$('settings').disabled=v;syncExport()}
 async function api(action,f){
  if(!key)throw Error('กรุณากรอกรหัสเข้าถึง Dashboard');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),100000);
@@ -71,7 +81,7 @@ async function api(action,f){
   const response=await fetch(googleAppsScriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...f,action,access_key:key}),redirect:'follow',signal:controller.signal,cache:'no-store'});
   if(!response.ok)throw Error('HTTP '+response.status);
   let data;try{data=await response.json()}catch{throw Error('API ไม่ได้ส่ง JSON กลับมา กรุณาตรวจสอบการ Deploy Web App')}
-  if(!data||data.status!=='success')throw Error(data?.message||'API error');
+  if(!data||data.status!=='success')throw Object.assign(Error(data?.message||'API error'),{code:data?.code});
   return data;
  }catch(e){if(e.name==='AbortError')throw Error('หมดเวลารอการตอบกลับจาก GAS');throw e}
  finally{clearTimeout(timer)}
@@ -85,21 +95,27 @@ async function search(){
   const result=await api('dashboard',f);
   if(id!==requestId)return;
   if(!Array.isArray(result.rows)||result.rows.some(r=>!Array.isArray(r)||r.length!==43||typeof r[0]!=='string')||JSON.stringify(result.headers)!==JSON.stringify(HEADERS))throw Error('โครงสร้างข้อมูล API ไม่ตรงกับ A–AQ');
-  state={...result,filter:f};render();
+  if(!['admin','viewer'].includes(result.role)||typeof result.can_export!=='boolean'||result.can_export!==(result.role==='admin'))throw Error('API ยังไม่รองรับสิทธิ์ V1.2 กรุณา Deploy Code.gs ใหม่');
+  state={...result,filter:f};setRole(result.role);render();
   const meta=result.meta||{};
-  $('mode').textContent='เชื่อมต่อ GAS แล้ว';
+  $('mode').textContent=roleLabel();
   notice('เชื่อมต่อ GAS สำเร็จ · พบ '+fmt(result.rows.length)+' รายการ'+(meta.skippedDates?' · พบแถววันที่ไม่ถูกต้องในฐานข้อมูล '+meta.skippedDates+' แถว':'')+(meta.unknownCars?' · ไม่รู้จักรหัสรถในเดือนนี้ '+meta.unknownCars+' แถว':''),'success');
  }catch(e){
-  if(id===requestId){state=null;render();$('mode').textContent='เชื่อมต่อไม่สำเร็จ';notice('ค้นหาไม่สำเร็จ: '+e.message+' — ตรวจสอบการ Deploy และ Access key','error')}
+  if(id===requestId){
+   state=null;setRole('');render();
+   if(e.code==='UNAUTHORIZED')key='';
+   $('mode').textContent='เชื่อมต่อไม่สำเร็จ';
+   notice('ค้นหาไม่สำเร็จ: '+e.message+' — ตรวจสอบการ Deploy และ Access key','error');
+  }
  }finally{if(id===requestId)setBusy(false)}
 }
-function render(){const r=state?.rows||[],f=state?.filter;for(const [id,v] of Object.entries({total:r.length,days:new Set(r.map(x=>x[0].slice(0,10))).size,cars:new Set(r.map(x=>carCode(x[3]))).size,issues:r.filter(abnormal).length}))$(id).textContent=state?fmt(v):'—';$('period').textContent=f?MONTHS[f.month-1]+' '+(f.year+543):'เลือกเดือนและปีเพื่อค้นหา';$('calTitle').textContent=f?MONTHS[f.month-1]+' '+(f.year+543):'—';renderCalendar(r,f);renderBars(r);renderTable();$('export').disabled=busy||!state}
+function render(){const r=state?.rows||[],f=state?.filter;for(const [id,v] of Object.entries({total:r.length,days:new Set(r.map(x=>x[0].slice(0,10))).size,cars:new Set(r.map(x=>carCode(x[3]))).size,issues:r.filter(abnormal).length}))$(id).textContent=state?fmt(v):'—';$('period').textContent=f?MONTHS[f.month-1]+' '+(f.year+543):'เลือกเดือนและปีเพื่อค้นหา';$('calTitle').textContent=f?MONTHS[f.month-1]+' '+(f.year+543):'—';renderCalendar(r,f);renderBars(r);renderTable();syncExport()}
 function renderCalendar(rows,f){let html=['จ','อ','พ','พฤ','ศ','ส','อา'].map(d=>'<div class="weekday">'+d+'</div>').join('');if(f){let offset=(new Date(f.year,f.month-1,1).getDay()+6)%7,days=new Date(f.year,f.month,0).getDate();html+='<div></div>'.repeat(offset);for(let d=1;d<=days;d++){const date=f.year+'-'+pad(f.month)+'-'+pad(d),daily=rows.filter(r=>r[0].startsWith(date)),isFuture=date>today.year+'-'+today.month+'-'+today.day;let cl=daily.some(abnormal)?'issue':daily.length?'checked':isFuture?'future':'';html+='<button type="button" class="day '+cl+(selectedDay===date?' selected':'')+'" data-day="'+date+'" aria-label="วันที่ '+d+' มี '+daily.length+' รายการ">'+d+'<span>'+(daily.length?daily.length+' รายการ':'—')+'</span></button>'}}$('calendar').innerHTML=html;document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>{selectedDay=selectedDay===btn.dataset.day?null:btn.dataset.day;page=1;renderCalendar(rows,f);renderTable()})}
 function renderBars(r){let values=['เช้า','บ่าย','ดึก','อื่นๆ'].map(sh=>({sh,v:r.filter(x=>sh==='อื่นๆ'?!['เช้า','บ่าย','ดึก'].includes(shift(x[2])):shift(x[2])===sh).length})).filter(x=>x.sh!=='อื่นๆ'||x.v);let max=Math.max(1,...values.map(x=>x.v));$('bars').innerHTML=values.map(x=>'<div><div class="bar-label"><span>เวร'+x.sh+'</span><span>'+fmt(x.v)+' ครั้ง</span></div><div class="track"><div class="fill" style="width:'+x.v/max*100+'%"></div></div></div>').join('');$('vehicleStats').innerHTML=Object.entries(CAR_NAMES).map(([c,name])=>'<div class="vehicle-line"><span>'+name+'</span><b>'+fmt(r.filter(x=>carCode(x[3])===c).length)+' รายการ</b></div>').join('')}
 function renderTable(){const rows=(state?.rows||[]).filter(r=>!selectedDay||r[0].startsWith(selectedDay));const pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.min(page,pages);const slice=rows.slice((page-1)*pageSize,page*pageSize);$('tbody').innerHTML=slice.map((r,i)=>'<tr><td>'+escapeHTML(dateLabel(r[0]))+'</td><td>'+escapeHTML(CAR_NAMES[carCode(r[3])]||r[3])+'</td><td>'+escapeHTML(shift(r[2]))+'</td><td>'+escapeHTML(r[1])+'</td><td>'+escapeHTML(mileageLabel(r[4]))+'</td><td><span class="pill '+(abnormal(r)?'bad':unconfirmed(r)?'unknown':'')+'">'+(abnormal(r)?'ผิดปกติ':unconfirmed(r)?'ไม่ยืนยันครบ':'ปกติที่บันทึก')+'</span></td><td><button class="view" data-detail="'+i+'">ดูรายละเอียด</button></td></tr>').join('');document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(slice[Number(b.dataset.detail)]));$('empty').hidden=rows.length>0;$('count').textContent=fmt(rows.length)+' รายการ';$('page').textContent=page+' / '+pages;$('prev').disabled=page<=1;$('next').disabled=page>=pages;$('tableTitle').textContent=selectedDay?'วันที่ '+dateLabel(selectedDay):state?'ข้อมูลตามเดือนและรถที่ค้นหา':'กรุณากดค้นหาข้อมูล';$('clearDay').hidden=!selectedDay}
 function detail(r){$('detailSub').textContent=CAR_NAMES[carCode(r[3])]+' · '+dateLabel(r[0]);$('detailGrid').innerHTML=HEADERS.map((h,i)=>'<div class="detail-item'+(i>=5&&String(r[i]??"").trim()==="ผิดปกติ"?" is-abnormal":"")+'"><b>'+escapeHTML(i===0?'วันที่ตรวจ':h)+'</b><strong>'+escapeHTML(i===0?dateLabel(r[i]):i===4?mileageLabel(r[i]):r[i]===''||r[i]==null?'—':r[i])+'</strong></div>').join('');$('detailDialog').showModal()}
 $('filters').onsubmit=e=>{e.preventDefault();search()};
-$('reset').onclick=()=>{requestId++;setBusy(false);defaults();state=null;selectedDay=null;page=1;render();notice('ล้างตัวกรองและผลการค้นหาแล้ว · ข้อมูลในชีตไม่ถูกลบ')};
+$('reset').onclick=()=>{requestId++;setBusy(false);defaults();state=null;selectedDay=null;page=1;render();$('mode').textContent=roleLabel();notice('ล้างตัวกรองและผลการค้นหาแล้ว · ข้อมูลในชีตไม่ถูกลบ')};
 $('prev').onclick=()=>{page--;renderTable()};$('next').onclick=()=>{page++;renderTable()};$('clearDay').onclick=()=>{selectedDay=null;page=1;render()};
 $('closeDetail').onclick=()=>$('detailDialog').close();
 function openAccessDialog(){
@@ -113,7 +129,7 @@ $('settings').onclick=openAccessDialog;
 $('cancelConfig').onclick=()=>$('configDialog').close();
 $('configDialog').addEventListener('close',()=>{$('accessKey').value='';$('connectError').textContent=''});
 $('disconnect').onclick=()=>{
- requestId++;key='';state=null;selectedDay=null;page=1;setBusy(false);render();
+ requestId++;key='';state=null;setRole('');selectedDay=null;page=1;setBusy(false);render();
  $('mode').textContent='ยังไม่เชื่อมต่อ';$('configDialog').close();$('detailDialog').close();
  $('detailGrid').innerHTML='';$('detailSub').textContent='';
  notice('ออกจากระบบแล้ว · กรุณากรอกรหัสเข้าถึงใหม่');
@@ -121,7 +137,7 @@ $('disconnect').onclick=()=>{
 $('connect').onclick=()=>{
  const entered=$('accessKey').value.trim();
  if(!entered){$('connectError').textContent='กรุณากรอก Dashboard access key';return}
- key=entered;$('accessKey').value='';$('configDialog').close();search();
+ key=entered;$('detailDialog').close();$('detailGrid').innerHTML='';$('detailSub').textContent='';state=null;setRole('');selectedDay=null;page=1;render();$('accessKey').value='';$('configDialog').close();search();
 };
 $('accessKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('connect').click()}});
 function download(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -182,7 +198,7 @@ function zipStore(files){
  return out;
 }
 $('export').onclick=()=>{
- if(!state||busy||!key)return;
+ if(role!=='admin'||state?.role!=='admin'||state?.can_export!==true||busy||!key)return;
  setBusy(true);
  try{
   notice('กำลังสร้าง Excel จากข้อมูลที่ค้นหา…');
