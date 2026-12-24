@@ -1,0 +1,46 @@
+.fleet-section{margin-bottom:20px;padding:22px}
+.fleet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.fleet-head h2{font-size:21px;margin:0}
+.fleet-head p{font-size:13px;margin:4px 0 0}
+.fleet-eyebrow{font-size:11px;letter-spacing:.1em;font-weight:800;color:#2e659e;margin-bottom:4px}
+.fleet-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.fleet-controls label{font-size:13px;color:#45627f;font-weight:600}
+.fleet-controls input[type=date]{background:#fff;color:var(--navy);border:1px solid #d7e4f1;border-radius:8px;padding:7px;min-width:0}
+.fleet-controls input[type=checkbox]{accent-color:#2456a5}
+.fleet-auto{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.fleet-progress{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;padding:16px 18px;border-radius:12px;background:#edf4fb;margin-bottom:16px}
+.fleet-progress strong{font-size:34px;color:#2456a5;line-height:1;display:block}
+.fleet-progress b{font-size:15px;display:block;line-height:1.5}
+.fleet-progress small{display:block;color:#526980;font-size:12px}
+.fleet-progress progress{width:100%;height:9px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#d5e2ef;margin-top:8px}
+.fleet-progress progress::-webkit-progress-bar{background:#d5e2ef}
+.fleet-progress progress::-webkit-progress-value{background:#2456a5;border-radius:9px}
+.fleet-progress progress::-moz-progress-bar{background:#2456a5}
+.fleet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.fleet-car{padding:16px;border:1px solid #e1e9f1;border-radius:12px;background:white;min-width:0}
+.fleet-car-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.fleet-car-id{font-weight:800;font-size:20px;color:var(--navy)}
+.fleet-car-head span:not(.fleet-tag){font-size:12px;color:var(--muted)}
+.fleet-tag{display:inline-flex;align-items:center;background:#eaf0f6;color:#50677d;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
+.fleet-tag.bad{background:#ffe9e7;color:#aa3030}
+.fleet-tag.recorded{background:#e3f4ec;color:#087c59}
+.fleet-shifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fleet-shift{border-radius:8px;background:#edf1f5;padding:10px 5px;text-align:center;min-width:0;min-height:76px;color:#566c80}
+.fleet-shift strong{display:block;font-size:13px;margin-bottom:4px}
+.fleet-shift span,.fleet-shift small{font-size:11px;display:block;overflow-wrap:anywhere}
+.fleet-shift.recorded{background:#e5f5ed;color:#086749}
+.fleet-shift.bad{background:#fff0f0;color:#b91c1c;border:1px solid #dc2626}
+.fleet-shift.unknown{background:#fff4dc;color:#855a14}
+.fleet-shift.future{background:#f7f9fb;color:#75879a;border:1px dashed #d8e1e9}
+.fleet-issues-head{display:flex;align-items:center;justify-content:space-between;margin:19px 0 7px}
+.fleet-issues-head h3{margin:0;font-size:16px}
+.fleet-issues-head span{color:var(--muted);font-size:13px}
+.fleet-issues{padding:0;margin:0;list-style:none;max-height:310px;overflow:auto}
+.fleet-issues li{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.fleet-issues li strong{flex:1;overflow-wrap:anywhere}
+.fleet-issue-car{color:#536d83;white-space:nowrap}
+.fleet-issues li.fleet-no-issue{color:var(--muted);border:0}
+.fleet-note{margin-top:14px;font-size:12px;color:#52677d;line-height:1.5}
+.fleet-note span{display:block;margin-top:4px}
+.fleet-empty{padding:15px;text-align:center;color:var(--muted);background:#f7f9fc;border-radius:8px}
+@media(max-width:760px){.fleet-section{padding:15px}.fleet-head{display:block}.fleet-controls{justify-content:flex-start;margin-top:12px}.fleet-grid{grid-template-columns:1fr}.fleet-progress{padding:12px;gap:12px}.fleet-progress strong{font-size:28px}.fleet-issues li{flex-wrap:wrap}.fleet-issues li strong{flex-basis:60%}.fleet-issue-car{width:100%}}
