@@ -27,3 +27,23 @@
 
 ## Domain (การจัดกลุ่มหน่วยงาน)
 Super Admin เลือก Domain สำหรับแต่ละบัญชีจาก rjrh.com, er.com, ems.com. ผู้ใช้ Login ด้วย Username เดียว ไม่ต้องพิมพ์ @. Domain เป็นข้อมูลภายในและไม่ใช่ที่อยู่อีเมลสำหรับส่งข้อความ; Auth ใช้ alias @rjrh.example เดิม. การเปลี่ยน Domain ไม่เปลี่ยน Username หรือรหัสผ่าน.
+
+## V1.7.4 RC — เชื่อมระบบงานเดิม (staging เท่านั้น)
+
+- `index.html` เปลี่ยนเป็น Dashboard; `identity.html` คือ Login/บัญชี/ผู้ใช้/Audit Log เดิม
+- `dashboard-app.js`, `session-v15.js`, `gateway.ts` เป็นตัวกลางใหม่; โมดูลแจ้งซ่อม PM และแจ้งเตือนอยู่ในโฟลเดอร์เดียวกัน
+- Dashboard สาธารณะรับเพียงจำนวนสรุป ไม่ส่งข้อมูลรายบุคคลหรือแถวตรวจรถออกจาก API
+- Staff ดูข้อมูลละเอียด/แจ้งซ่อม, Admin จัดการซ่อม/PM/แจ้งเตือน, Super Admin เท่านั้นมีสิทธิ์ Export และจัดการบัญชี
+- Export Dashboard สร้าง Excel จากผลที่ตรวจสิทธิ์ซ้ำ ณ เวลาส่งออก; audit บันทึกการอนุญาตให้ส่งออก ไม่ใช่หลักฐานดาวน์โหลดสำเร็จที่เครื่อง
+- ไม่เปิดการเขียนข้อมูลจริงและไม่เปิด public dashboard โดยค่าเริ่มต้น
+
+### Deploy สำหรับทดสอบ
+1. สร้าง Edge Function แยกชื่อ `ambulance-data-pilot` จาก `gateway.ts` (verify JWT ที่ function เอง เพราะรองรับ guest endpoint; private ทุก action ตรวจ JWT/session/profile/permissions)
+2. ตั้ง Secrets ฝั่ง Supabase เท่านั้น: `GAS_API_URL` (deployment GAS /exec), `GAS_ADMIN_ACCESS_KEY`, `GAS_VIEWER_ACCESS_KEY`. ห้ามใส่ค่าใน GitHub/JavaScript. คง `GAS_PUBLIC_DASHBOARD=false` และ `GAS_WRITES_ENABLED=false` จนอนุมัติ.
+3. ทดสอบกับ staging แยกจาก main. ใช้ GAS/Sheet ทดสอบสำหรับการสร้าง แก้ ลบ และเอกสารแนบ ก่อนเปิดการเขียน. ทดสอบไฟล์ 10 MB จริงเพื่อตรวจ runtime limit.
+4. ทดสอบ Login / change password / revoke / inactive / staff vs admin vs super admin / Export ทั้งสองหน้า / ประวัติ audit / data read / attachment / PM / alerts.
+5. เปิด public dashboard เมื่ออนุมัติข้อมูลสรุปสำหรับผู้ไม่ Login และทดสอบผลจริง. ตรวจ rate limit ฝั่ง backend, อายุ session, CSP และ password breach protection.
+6. เมื่ออนุมัติ cutover ให้ปิดทางผ่าน access key เดิมสำหรับผู้ใช้ทั่วไป, rotate keys, ตรวจ GAS และสิทธิ์ Sheet/Drive โดยไม่กระทบระบบแบบฟอร์มตรวจรถ. เก็บ rollback. ไม่ merge main จาก branch นี้โดยตรงก่อนตรวจ diff และอนุมัติ.
+
+### Test
+`node --experimental-transform-types --test edge.test.mjs gateway.test.mjs` (Node 24, mock HTTP). การผ่าน unit test ไม่ได้ยืนยันว่า GAS จริงและ browser ผ่านแล้ว.

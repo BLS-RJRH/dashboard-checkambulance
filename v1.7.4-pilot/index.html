@@ -1,14 +1,47 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://fmpogxynweztnakqblkw.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"><title>Ambulance | Identity Pilot V1.7.4</title><link rel="stylesheet" href="pilot.css"><script type="module" src="pilot.js"></script></head>
-<body><header><div class="brand"><span class="mark">✚</span><div><strong>AMBULANCE MANAGEMENT</strong><small>EMS · Ruamjairak Hospital</small></div></div><span class="pilot">V1.7.4 · TEST</span></header>
-<main><div id="notice" class="notice" role="status" aria-live="polite">ระบบทดลองแยกจากเว็บไซต์จริง</div>
-<section id="login" class="login panel"><div class="eyebrow">IDENTITY & ACCESS</div><h1>เข้าสู่ระบบ</h1><p>ใช้ Username และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ</p><form id="loginForm"><label>Username<input name="username" autocomplete="username" required maxlength="32" autocapitalize="none" spellcheck="false"></label><label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><button>เข้าสู่ระบบ</button></form><p class="muted">ลืมรหัสผ่าน? ติดต่อ Super Admin เพื่อรับรหัสชั่วคราวใหม่</p></section>
-<section id="workspace" hidden><div class="welcome"><div><div class="eyebrow">IDENTITY CENTER</div><h1 id="welcomeName"></h1><p id="profileRole"></p></div><button id="logout" class="secondary">ออกจากระบบ</button></div>
-<nav id="nav" hidden><button data-view="overview">ภาพรวม</button><button data-view="password" class="secondary">เปลี่ยนรหัสผ่าน</button><button data-view="users" class="secondary" id="userNav" hidden>จัดการผู้ใช้งาน</button><button data-view="audit" class="secondary" id="auditNav" hidden>ประวัติการดำเนินการ</button></nav>
-<section id="overview" class="panel view" hidden><h2>สิทธิ์การใช้งานของคุณ</h2><div id="permissions" class="permissions"></div><p class="muted">สิทธิ์เหล่านี้มาจาก Supabase; Dashboard, แจ้งซ่อม, PM และ Export จริงยังใช้ระบบเดิมจนกว่าจะทดสอบ GAS และอนุมัติเปิดใช้งาน</p></section>
-<section id="password" class="panel view" hidden><h2 id="passwordTitle">เปลี่ยนรหัสผ่าน</h2><p>รหัสใหม่อย่างน้อย 12 ตัว มีตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ</p><form id="passwordForm"><label>รหัสผ่านปัจจุบัน<input name="current" type="password" required autocomplete="current-password" maxlength="72"></label><label>รหัสผ่านใหม่<input name="next" type="password" required autocomplete="new-password" minlength="12" maxlength="72"></label><label>ยืนยันรหัสผ่านใหม่<input name="confirm" type="password" required autocomplete="new-password" minlength="12" maxlength="72"></label><button>บันทึกรหัสผ่านใหม่</button></form></section>
-<section id="users" class="panel view" hidden><div class="sectionHead"><div><h2>จัดการผู้ใช้งาน</h2><p>เพิ่ม Admin / Staff, แก้ไขสิทธิ์, ระงับบัญชีและรีเซ็ตรหัสผ่าน</p></div><button id="addUser">+ เพิ่มผู้ใช้</button></div><label>ค้นหาผู้ใช้งาน<input id="search" type="search" placeholder="ชื่อ, Username หรือ Domain"></label><label>กรองตาม Domain<select id="domainFilter"><option value="">ทุกหน่วยงาน</option></select></label><div class="scroll"><table><thead><tr><th>Username / ชื่อ</th><th>Domain</th><th>สิทธิ์</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="usersBody"></tbody></table></div></section>
-<section id="audit" class="panel view" hidden><div class="sectionHead"><h2>ประวัติการดำเนินการ</h2><button id="refreshAudit" class="secondary">รีเฟรช</button></div><p>แสดง 100 รายการล่าสุด (ไม่มีรหัสผ่าน)</p><div class="scroll"><table><thead><tr><th>วันเวลา</th><th>ผู้ดำเนินการ</th><th>รายการ</th><th>ผล</th><th>เป้าหมาย</th></tr></thead><tbody id="auditBody"></tbody></table></div></section>
-</section></main>
-<dialog id="editor"><form id="editForm"><h2 id="editTitle">เพิ่มผู้ใช้</h2><label>Username<input name="username" required maxlength="32" pattern="[a-z0-9][a-z0-9_.-]{2,31}"></label><label>ชื่อที่แสดง<input name="display" required maxlength="100"></label><label>Domain<select name="domain" required><option value="">เลือกหน่วยงาน</option></select></label><label>สิทธิ์<select name="role"><option value="staff">Staff</option><option value="admin">Admin</option></select></label><label id="activeWrap">สถานะ<select name="active"><option value="true">Active</option><option value="false">Inactive</option></select></label><div class="actions"><button type="button" class="secondary" id="cancelEdit">ยกเลิก</button><button>บันทึก</button></div></form></dialog>
-<dialog id="temporary"><h2>รหัสผ่านชั่วคราว</h2><p>แสดงเพียงครั้งเดียว ส่งให้เจ้าของบัญชีผ่านช่องทางส่วนตัวเท่านั้น</p><output id="temporaryValue"></output><div class="actions"><button class="secondary" id="copyTemp">คัดลอก</button><button id="closeTemp">ปิด</button></div></dialog>
-<footer>Developed by Chaichana • EMS, Ruamjairak Hospital <b>v1.7.4 (Pilot)</b></footer></body></html>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ระบบสรุปประวัติการตรวจเช็ครถพยาบาลรายเดือน">
+<title>Ambulance Monthly Inspection | V1.7.4 RC</title>
+<link rel="stylesheet" href="./main.css">
+<link rel="stylesheet" href="./responsive.css">
+<link rel="stylesheet" href="./fleet.css">
+<style>[hidden]{display:none!important}</style></head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><a class="settings" id="notificationsLink" href="./notifications.html" hidden>♢ แจ้งเตือน</a><a class="settings" id="pmLink" href="./pm.html" hidden>▣ บำรุงรักษา</a><a class="settings" id="maintenanceLink" href="./maintenance.html" hidden>⚒ แจ้งซ่อม</a><a class="settings" id="identityLink" href="./identity.html" hidden>บัญชี / จัดการสิทธิ์</a><span class="mode" id="mode">Viewer</span><button class="settings" id="settings">เข้าสู่ระบบ</button></div></header>
+<main>
+<div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p id="introText">ติดตามประวัติการตรวจประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
+<form class="panel filters" id="filters">
+<div class="field"><label for="month">เดือน</label><select id="month"></select></div>
+<div class="field"><label for="year">ปี พ.ศ.</label><select id="year"></select></div>
+<div class="field car"><label for="car">รถพยาบาล</label><select id="car"><option value="all">รถพยาบาลทั้งหมด</option><option value="51">รถพยาบาล 51 (RJR51)</option><option value="52">รถพยาบาล 52 (RJR52)</option><option value="53">รถพยาบาล 53 (RJR53)</option></select></div>
+<button class="btn primary" type="submit">⌕ ค้นหา</button><button class="btn secondary" type="button" id="reset">↻ ล้างข้อมูล</button><button class="btn export" type="button" id="export" hidden disabled>▤ Export Excel</button>
+</form>
+<div role="status" class="status-line" id="notice">กำลังตรวจสอบสิทธิ์และเชื่อมต่อข้อมูล</div>
+<section class="stats" aria-label="ภาพรวมการตรวจ">
+<div class="panel stat"><div class="stat-icon">☷</div><div class="stat-label">บันทึกการตรวจทั้งหมด</div><div class="stat-value" id="total">—</div><div class="stat-sub">รายการในเดือนที่เลือก</div></div>
+<div class="panel stat"><div class="stat-icon">✓</div><div class="stat-label">วันที่มีการตรวจ</div><div class="stat-value" id="days">—</div><div class="stat-sub">นับวันที่ไม่ซ้ำ</div></div>
+<div class="panel stat"><div class="stat-icon">✚</div><div class="stat-label">รถที่มีข้อมูล</div><div class="stat-value" id="cars">—</div><div class="stat-sub">จำนวนคันที่มีรายการ</div></div>
+<div class="panel stat"><div class="stat-icon">!</div><div class="stat-label">พบผลผิดปกติ</div><div class="stat-value" id="issues">—</div><div class="stat-sub">รายการที่ระบุว่า “ผิดปกติ”</div></div>
+</section>
+<section class="panel fleet-section" id="privateFleet" hidden aria-label="สถานะการตรวจรถพยาบาล">
+<div class="fleet-head"><div><div class="fleet-eyebrow">FLEET READINESS</div><h2>สถานะการตรวจรถแยกตามเวร</h2><p>เลือกวันที่ในเดือนที่ค้นหา เพื่อติดตามรายการตรวจที่บันทึกแล้ว</p></div><div class="fleet-controls"><label for="fleetDate">วันที่ตรวจ</label><input type="date" id="fleetDate" disabled><button type="button" class="view" id="fleetToday" hidden>วันนี้</button><label class="fleet-auto"><input type="checkbox" id="fleetAuto" checked> Auto Refresh 60 วินาที</label><button type="button" class="view" id="fleetRefresh">↻ อัปเดต</button></div></div>
+<div class="fleet-progress"><strong id="fleetRatio">—</strong><div><b>ความครบถ้วนการบันทึกประจำเดือน</b><small id="fleetCount">ค้นหาข้อมูลก่อน</small><progress id="fleetProgress" max="100" value="0" aria-label="ความครบถ้วนการตรวจ"></progress></div></div>
+<div class="fleet-empty" id="fleetEmpty">กรุณาเชื่อมต่อและค้นหาข้อมูล เพื่อดูรายการตรวจรายรถและรายเวร</div><div class="fleet-grid" id="fleetCards"></div>
+<div class="fleet-issues-head" id="fleetIssuesTitle" hidden><h3>รายการผิดปกติในวันที่เลือก</h3><span id="fleetIssueCount"></span></div><ul class="fleet-issues" id="fleetIssues"></ul>
+<div class="fleet-note">KPI นับช่องรถ–วันที่–เวรที่มีบันทึกไม่ซ้ำ เทียบกับ 3 เวรต่อรถต่อวัน (สมมติว่าต้องตรวจทุกวัน) ถึงวันก่อนหน้าหรือสิ้นเดือน ไม่รวมวันนี้และอนาคต ไม่หักวันงดใช้รถ<span>สถานะการบันทึกไม่ใช่การรับรองว่ารถพร้อมออกปฏิบัติการจริง · <span id="fleetUpdated" role="status">ยังไม่ได้โหลดข้อมูล</span></span></div>
+</section>
+<div class="twocol" id="privateCalendar" hidden>
+<section class="panel section"><div class="section-head"><div><h2>ปฏิทินการตรวจเช็ค</h2><small>เลือกวันที่เพื่อกรองประวัติ</small></div><small id="calTitle">—</small></div><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#79c7a3"></i>มีการตรวจ</span><span><i class="dot" style="background:#e8a562"></i>พบผิดปกติ</span><span><i class="dot" style="background:#dbe3eb"></i>ยังไม่มีบันทึก</span></div></section>
+<section class="panel section"><div class="section-head"><div><h2>จำนวนการตรวจแยกตามเวร</h2><small>นับรายการที่บันทึกจริง</small></div></div><div class="bars" id="bars"></div><div class="vehicle-mini"><h3>จำนวนรายการตามรถพยาบาล</h3><div id="vehicleStats"></div></div></section>
+</div>
+<section class="panel history" id="privateHistory" hidden><div class="section-head"><div><h2>ประวัติการตรวจเช็ค</h2><small id="tableTitle">—</small></div><button class="view" id="clearDay" hidden>แสดงทุกวันที่</button></div><div class="table-wrap"><table><thead><tr><th>วันที่</th><th>รถพยาบาล</th><th>เวร</th><th>ผู้ตรวจ</th><th>เลขไมล์ (กม.)</th><th>สถานะตรวจ</th><th>รายละเอียด</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="empty" hidden>ไม่พบข้อมูลตามเงื่อนไข</div></div><div class="pager"><span id="count">0 รายการ</span><div><button id="prev">ก่อนหน้า</button> <span id="page">1 / 1</span> <button id="next">ถัดไป</button></div></div></section>
+<section class="panel section" id="publicShifts"><div class="section-head"><h2>จำนวนการตรวจแยกตามเวร</h2></div><div class="bars" id="publicBars"></div></section><div class="footer">Developed by Chaichana &bull; EMS, Ruamjairak Hospital <span class="font-semibold text-slate-500">v1.7.4 RC</span></div>
+</main>
+
+<dialog id="detailDialog"><h2>รายละเอียดการตรวจเช็ค</h2><p id="detailSub"></p><div id="detailGrid" class="detail-grid"></div><div class="dialog-actions"><button class="btn primary" id="repairFromInspection" hidden>แจ้งซ่อมรายการผิดปกติ</button><button class="btn secondary" id="closeDetail">ปิด</button></div></dialog>
+<script type="module" src="./dashboard-app.js"></script>
+</body>
+</html>
+
