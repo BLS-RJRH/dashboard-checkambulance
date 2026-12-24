@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ระบบสรุปประวัติการตรวจเช็ครถพยาบาลรายเดือน">
+<title>Ambulance Monthly Inspection | Dashboard</title>
+<link rel="stylesheet" href="./assets/css/main.css">
+<link rel="stylesheet" href="./assets/css/responsive.css">
+</head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><span class="mode" id="mode">ยังไม่เชื่อมต่อ</span><button class="settings" id="settings">⚙ รหัสเข้าถึง</button></div></header>
+<main>
+<div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p id="introText">ติดตามประวัติการตรวจประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
+<form class="panel filters" id="filters">
+<div class="field"><label for="month">เดือน</label><select id="month"></select></div>
+<div class="field"><label for="year">ปี พ.ศ.</label><select id="year"></select></div>
+<div class="field car"><label for="car">รถพยาบาล</label><select id="car"><option value="all">รถพยาบาลทั้งหมด</option><option value="51">รถพยาบาล 51 (RJR51)</option><option value="52">รถพยาบาล 52 (RJR52)</option><option value="53">รถพยาบาล 53 (RJR53)</option></select></div>
+<button class="btn primary" type="submit">⌕ ค้นหา</button><button class="btn secondary" type="button" id="reset">↻ ล้างข้อมูล</button><button class="btn export" type="button" id="export" hidden disabled>▤ Export Excel</button>
+</form>
+<div role="status" class="status-line" id="notice">กรุณากรอก Access key เพื่อเชื่อมต่อฐานข้อมูล Google Sheets</div>
+<section class="stats" aria-label="ภาพรวมการตรวจ">
+<div class="panel stat"><div class="stat-icon">☷</div><div class="stat-label">บันทึกการตรวจทั้งหมด</div><div class="stat-value" id="total">—</div><div class="stat-sub">รายการในเดือนที่เลือก</div></div>
+<div class="panel stat"><div class="stat-icon">✓</div><div class="stat-label">วันที่มีการตรวจ</div><div class="stat-value" id="days">—</div><div class="stat-sub">นับวันที่ไม่ซ้ำ</div></div>
+<div class="panel stat"><div class="stat-icon">✚</div><div class="stat-label">รถที่มีข้อมูล</div><div class="stat-value" id="cars">—</div><div class="stat-sub">จำนวนคันที่มีรายการ</div></div>
+<div class="panel stat"><div class="stat-icon">!</div><div class="stat-label">พบผลผิดปกติ</div><div class="stat-value" id="issues">—</div><div class="stat-sub">รายการที่ระบุว่า “ผิดปกติ”</div></div>
+</section>
+<div class="twocol">
+<section class="panel section"><div class="section-head"><div><h2>ปฏิทินการตรวจเช็ค</h2><small>เลือกวันที่เพื่อกรองประวัติ</small></div><small id="calTitle">—</small></div><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#79c7a3"></i>มีการตรวจ</span><span><i class="dot" style="background:#e8a562"></i>พบผิดปกติ</span><span><i class="dot" style="background:#dbe3eb"></i>ยังไม่มีบันทึก</span></div></section>
+<section class="panel section"><div class="section-head"><div><h2>จำนวนการตรวจแยกตามเวร</h2><small>นับรายการที่บันทึกจริง</small></div></div><div class="bars" id="bars"></div><div class="vehicle-mini"><h3>จำนวนรายการตามรถพยาบาล</h3><div id="vehicleStats"></div></div></section>
+</div>
+<section class="panel history"><div class="section-head"><div><h2>ประวัติการตรวจเช็ค</h2><small id="tableTitle">—</small></div><button class="view" id="clearDay" hidden>แสดงทุกวันที่</button></div><div class="table-wrap"><table><thead><tr><th>วันที่</th><th>รถพยาบาล</th><th>เวร</th><th>ผู้ตรวจ</th><th>เลขไมล์ (กม.)</th><th>สถานะตรวจ</th><th>รายละเอียด</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="empty" hidden>ไม่พบข้อมูลตามเงื่อนไข</div></div><div class="pager"><span id="count">0 รายการ</span><div><button id="prev">ก่อนหน้า</button> <span id="page">1 / 1</span> <button id="next">ถัดไป</button></div></div></section>
+<div class="footer">Developed by Chaichana &bull; EMS, Ruamjairak Hospital <span class="font-semibold text-slate-500">v1.3</span></div>
+</main>
+<dialog id="configDialog"><h2>เข้าสู่ระบบ Dashboard</h2><p>เชื่อมต่อกับฐานข้อมูล Google Sheets ของหน่วยงานโดยตรง กรุณากรอก Dashboard access key ที่ผู้ดูแลระบบกำหนด เพื่อดูข้อมูลจริง</p><div class="field"><label for="accessKey">Dashboard access key</label><input id="accessKey" type="password" autocomplete="off" placeholder="กรอกรหัสเข้าถึง Dashboard" spellcheck="false"></div><p id="connectError" role="alert" style="color:#bf4350"></p><div class="dialog-actions"><button class="btn secondary" id="disconnect" hidden>ออกจากระบบ</button><button class="btn secondary" id="cancelConfig">ยกเลิก</button><button class="btn primary" id="connect">เชื่อมต่อ</button></div></dialog>
+<dialog id="detailDialog"><h2>รายละเอียดการตรวจเช็ค</h2><p id="detailSub"></p><div id="detailGrid" class="detail-grid"></div><div class="dialog-actions"><button class="btn secondary" id="closeDetail">ปิด</button></div></dialog>
+<script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>
