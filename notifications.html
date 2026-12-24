@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notification Center | Ambulance V1.7.0</title><link rel="stylesheet" href="./assets/css/pm-v16.css"><link rel="stylesheet" href="./assets/css/notifications-v17.css"></head>
+<body><header class="pm-header"><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>EMS · ศูนย์แจ้งเตือนรถพยาบาล</small></div></div><nav><a href="./">Dashboard</a><a href="./maintenance.html" data-admin hidden>แจ้งซ่อม</a><a href="./pm.html" data-admin hidden>บำรุงรักษา</a><button id="logout" data-admin hidden>ออกจากระบบ</button></nav></header>
+<main><div class="intro"><div><p class="eyebrow">SMART NOTIFICATION</p><h1>ศูนย์แจ้งเตือนรถพยาบาล</h1><p>ติดตามสิ่งที่ต้องดำเนินการจากข้อมูลตรวจรถ แจ้งซ่อม และรอบบำรุงรักษา</p></div><span class="tag" id="role">ยังไม่เชื่อมต่อ</span></div>
+<div class="notice" id="notice" role="status">กำลังตรวจสอบสิทธิ์ Admin…</div>
+<section id="content" hidden>
+<div class="source-grid" id="sources" aria-label="สถานะแหล่งข้อมูล"></div>
+<div class="stat-grid" id="stats"></div>
+<div class="panel toolbar"><label>รถพยาบาล<select id="car"><option value="all">ทั้งหมด</option><option>51</option><option>52</option><option>53</option></select></label><label>ระดับแจ้งเตือน<select id="severity"><option value="all">ทุกระดับ</option><option value="urgent">เร่งด่วน</option><option value="warn">เฝ้าระวัง</option><option value="info">ทั่วไป</option></select></label><label>ประเภท<select id="category"><option value="all">ทุกประเภท</option><option value="inspection">ตรวจเช็ค / ความพร้อม</option><option value="repair">แจ้งซ่อม</option><option value="pm">บำรุงรักษา</option></select></label><button class="primary" id="refresh">↻ รีเฟรชข้อมูล</button></div>
+<section class="panel workspace"><div class="section-head"><div><h2>รายการแจ้งเตือน</h2><p id="count">—</p></div></div><div id="list"></div></section>
+<p class="footnote">ข้อมูลตรวจรถ: วันนี้และ 7 วันเต็มก่อนหน้า · ตรวจขาดเวรเฉพาะวันที่สิ้นสุดแล้ว โดยสมมติรถ 3 คัน × 3 เวร/วัน ไม่ใช่ตารางเวรจริง · แจ้งซ่อม: งานเปิดทั้งหมดและงานปิดในช่วงติดตาม · รอบ PM: ข้อมูลปัจจุบัน · ไม่ใช่การรับรองความพร้อมออกปฏิบัติการ</p>
+<p class="footnote">V1.7.0 ประมวลผลเมื่อเปิดหน้านี้หรือกดรีเฟรช · ยังไม่ส่งแจ้งเตือนนอกเว็บและยังไม่มีประวัติการอ่าน · ภาษี / พ.ร.บ. / ประกันภัยจะเพิ่มเมื่อมีข้อมูลวันหมดอายุ</p>
+</section><footer>Developed by Chaichana • EMS, Ruamjairak Hospital <b>v1.7.0 (Admin ทดสอบ)</b></footer></main>
+<script type="module" src="./assets/js/notifications-v17.js"></script></body></html>
