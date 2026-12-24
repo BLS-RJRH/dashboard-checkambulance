@@ -1,0 +1,11 @@
+import {googleAppsScriptUrl} from './config.js';
+// Only server-issued, time-limited tokens are retained in sessionStorage, never raw access keys.
+const SLOT='ambulance_v15_session', FILTERS='ambulance_v15_filters';
+const valid=s=>s&&typeof s.token==='string'&&/^SES-[a-f0-9]{64}$/.test(s.token)&&Number.isFinite(s.expires)&&s.expires>Date.now();
+export function readSession(){try{const s=JSON.parse(sessionStorage.getItem(SLOT)||'null');if(valid(s))return s;sessionStorage.removeItem(SLOT)}catch{}return null}
+export function clearSession(){try{sessionStorage.removeItem(SLOT);sessionStorage.removeItem(FILTERS);sessionStorage.removeItem('ambulance_repair_prefill')}catch{}}
+async function request(action,credential){const c=new AbortController(),timer=setTimeout(()=>c.abort(),40000);try{const res=await fetch(googleAppsScriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,access_key:credential}),cache:'no-store',redirect:'follow',signal:c.signal});if(!res.ok)throw Error('HTTP '+res.status);const out=await res.json();if(out?.status!=='success')throw Object.assign(Error(out?.message||'เข้าสู่ระบบไม่สำเร็จ'),{code:out?.code});return out}catch(e){if(e.name==='AbortError')throw Error('หมดเวลารอการเชื่อมต่อ');throw e}finally{clearTimeout(timer)}}
+export async function loginSession(accessKey){const old=readSession(),out=await request('session_login',accessKey),s={token:out.session_token,expires:out.expires_at};if(!valid(s)||!['viewer','admin'].includes(out.role))throw Error('API ไม่รองรับ Session รุ่นใหม่');try{sessionStorage.setItem(SLOT,JSON.stringify(s));if(!readSession())throw Error('Storage unavailable')}catch(e){void revokeSession(s.token);throw Error('เบราว์เซอร์ไม่อนุญาต Session Storage กรุณาเปิดใช้งานเพื่อเข้าสู่ระบบ')}if(old&&old.token!==s.token)void revokeSession(old.token);return s}
+export async function revokeSession(token){if(!token||!/^SES-[a-f0-9]{64}$/.test(token))return false;try{await request('session_logout',token);return true}catch{return false}}
+export function saveFilters(f){try{sessionStorage.setItem(FILTERS,JSON.stringify(f))}catch{}}
+export function loadFilters(){try{return JSON.parse(sessionStorage.getItem(FILTERS)||'null')}catch{return null}}

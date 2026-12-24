@@ -1,4 +1,5 @@
 import {googleAppsScriptUrl} from './config.js';
+import {readSession,loginSession,clearSession,revokeSession} from './session-v15.js';
 const $=id=>document.getElementById(id);
 const statusNames={submitted:'รอดำเนินการ',in_progress:'กำลังซ่อม',completed:'ซ่อมเสร็จ',delete_pending:'กำลังลบ (รอดำเนินการต่อ)'};
 const priorityNames={normal:'ปกติ',urgent:'เร่งด่วน',critical:'เร่งด่วนมาก'};
@@ -25,21 +26,20 @@ function render(){
  const stats=$('analyticsGrid');if(stats){stats.replaceChildren();const scoped=tickets.filter(t=>$('filterCar').value==='all'||String(t.car_id)===$('filterCar').value);const done=scoped.filter(t=>t.status==='completed');const total=done.reduce((sum,t)=>sum+(Number(t.repair_cost)||0),0);const cats={};for(const t of scoped)cats[t.category]=(cats[t.category]||0)+1;const top=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];info(stats,'ค่าใช้จ่ายสะสม (บาท)',total.toLocaleString('th-TH',{maximumFractionDigits:2}));info(stats,'งานค้างตั้งแต่ 7 วัน',scoped.filter(t=>['submitted','in_progress'].includes(t.status)&&(daysSince(t)??0)>=7).length);info(stats,'หมวดหมู่ที่พบบ่อยที่สุด',top?top[0]+' ('+top[1]+')':'—');}
 }
 async function api(action,params={}){
- if(!key)throw Error('กรุณาเข้าสู่ระบบ');
+ if(!key||readSession()?.token!==key)throw Object.assign(Error('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่'),{code:'UNAUTHORIZED'});
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
  try{const res=await fetch(googleAppsScriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...params,action,access_key:key}),cache:'no-store',redirect:'follow',signal:controller.signal});
  if(!res.ok)throw Error('เชื่อมต่อไม่สำเร็จ (HTTP '+res.status+')');
  const out=await res.json();if(out?.status!=='success')throw Object.assign(Error(out?.message||'เกิดข้อผิดพลาด'),{code:out?.code});return out;
  }catch(e){if(e.name==='AbortError')throw Error('หมดเวลารอ GAS กรุณาลองอีกครั้ง');throw e}finally{clearTimeout(timer)}
 }
-function logout(){key='';role='';tickets=[];selected=null;draft=null;detailRevision++;clearAttachments('before');clearAttachments('after');$('detailContent').replaceChildren();$('ticketList').replaceChildren();$('adminContent').hidden=true;$('adminLogout').hidden=true;$('adminGate').hidden=false;$('maintenanceRole').textContent='';for(const id of ['createDialog','detailDialogM'])if($(id).open)$(id).close();$('adminKey').value='';}
+function logout(){clearSession();key='';role='';tickets=[];selected=null;draft=null;detailRevision++;clearAttachments('before');clearAttachments('after');$('detailContent').replaceChildren();$('ticketList').replaceChildren();$('adminContent').hidden=true;$('adminLogout').hidden=true;$('adminGate').hidden=false;$('maintenanceRole').textContent='';for(const id of ['createDialog','detailDialogM'])if($(id).open)$(id).close();$('adminKey').value='';}
 async function refresh(){const out=await api('maintenance_list',{car:'all'});if(out.role!==role||!Array.isArray(out.rows))throw Error('สิทธิ์หรือข้อมูลตอบกลับไม่ตรงกัน');tickets=out.rows;render()}
 function updateLocal(t){const at=tickets.findIndex(x=>x.repair_id===t.repair_id);if(at<0)tickets.unshift(t);else tickets[at]=t;render();return t}
-$('adminLogin').onsubmit=async e=>{e.preventDefault();key=$('adminKey').value.trim();if(!key)return;$('loginSubmit').disabled=true;$('adminError').textContent='';
- try{const s=await api('maintenance_status');if(!['admin','viewer'].includes(s.role)||s.can_report!==true||s.version!=='1.5')throw Error('ระบบยังไม่เปิดใช้งาน กรุณาติดต่อผู้ดูแล');role=s.role;await refresh();$('adminKey').value='';$('adminGate').hidden=true;$('adminContent').hidden=false;$('adminLogout').hidden=false;$('maintenanceRole').textContent=role==='admin'?'Admin · จัดการงานซ่อม':'Viewer · แจ้งซ่อมและติดตาม';$('pendingOption').hidden=role!=='admin';$('connectionStatus').textContent='เชื่อมต่อฐานข้อมูลส่วนตัวสำเร็จ';message('อัปเดตข้อมูลล่าสุด '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}));if(prefill){openCreate(prefill);prefill=null}}
- catch(err){key='';role='';tickets=[];$('adminError').textContent=err.message;$('adminKey').value=''}finally{$('loginSubmit').disabled=false}
-};
-$('adminLogout').onclick=()=>{if(!busy)logout()};
+async function enterSession(token){key=token;const s=await api('maintenance_status');if(!['admin','viewer'].includes(s.role)||s.can_report!==true||s.version!=='1.5')throw Error('ระบบยังไม่เปิดใช้งาน กรุณาติดต่อผู้ดูแล');role=s.role;await refresh();$('adminKey').value='';$('adminGate').hidden=true;$('adminContent').hidden=false;$('adminLogout').hidden=false;$('maintenanceRole').textContent=role==='admin'?'Admin · จัดการงานซ่อม':'Viewer · แจ้งซ่อมและติดตาม';$('pendingOption').hidden=role!=='admin';$('connectionStatus').textContent='เชื่อมต่อฐานข้อมูลส่วนตัวสำเร็จ';message('อัปเดตข้อมูลล่าสุด '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}));if(prefill){openCreate(prefill);prefill=null}}
+$('adminLogin').onsubmit=async e=>{e.preventDefault();const entered=$('adminKey').value.trim();if(!entered)return;$('loginSubmit').disabled=true;$('adminError').textContent='กำลังยืนยันสิทธิ์…';$('adminKey').value='';
+try{const s=await loginSession(entered);await enterSession(s.token);$('adminError').textContent=''}catch(err){if(err.code==='UNAUTHORIZED')logout();else{key='';role='';tickets=[]}$('adminError').textContent=err.message}finally{$('loginSubmit').disabled=false}};
+$('adminLogout').onclick=()=>{if(!busy){const token=key;logout();$('adminError').textContent='ออกจากระบบแล้ว';void revokeSession(token).then(ok=>{if(!ok&&!key)$('adminError').textContent='ออกจากระบบในเบราว์เซอร์แล้ว · ไม่สามารถยืนยันการยกเลิก Session ฝั่งเซิร์ฟเวอร์ได้'})}};
 $('reloadTickets').onclick=async()=>{if(busy)return;setBusy(true);try{await refresh();message('อัปเดตข้อมูลล่าสุด '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}))}catch(err){message('รีเฟรชไม่สำเร็จ: '+err.message);if(err.code==='UNAUTHORIZED')logout()}finally{setBusy(false)}};
 function verifyFiles(files,max){if(files.length>max)throw Error('เหลือพื้นที่แนบได้อีก '+max+' ไฟล์');for(const f of files){if(!MIME_TYPES.includes(f.type))throw Error('รองรับ JPG, PNG และ PDF เท่านั้น: '+f.name);if(f.size<=0||f.size>MAX_BYTES)throw Error('ไฟล์ต้องมีขนาดไม่เกิน 10 MB: '+f.name)}}
 function clearAttachments(stage){const input=$(stage==='before'?'beforePhoto':'afterPhoto'),preview=$(stage==='before'?'beforePreview':'afterPreview'),items=stage==='before'?before:after;items.forEach(a=>URL.revokeObjectURL(a.url));if(stage==='before')before=[];else after=[];input.value='';preview.replaceChildren()}
@@ -74,3 +74,8 @@ function openDetail(t){selected=t;const rev=++detailRevision,content=$('detailCo
  if(!$('detailDialogM').open)$('detailDialogM').showModal()
 }
 $('updateForm').onsubmit=async e=>{e.preventDefault();if(busy||role!=='admin'||!selected)return;let t=selected;const start=t.status==='submitted',note=$('repairNote').value.trim();if(!start&&!note){$('updateError').textContent='กรุณาระบุผลการซ่อม';return}setBusy(true);try{while(!start&&after.length){const a=after[0];$('updateError').textContent='กำลังส่งไฟล์ '+a.file.name+' (เหลือ '+after.length+')';const out=await api('maintenance_attach',{repair_id:t.repair_id,stage:'after',attachment_id:a.id,file:await encode(a.file)});t=updateLocal(out.repair);selected=t;URL.revokeObjectURL(a.url);after.shift();renderPending('after')}const out=await api('maintenance_update',{repair_id:t.repair_id,status:start?'in_progress':'completed',assigned_to:$('assigned').value.trim(),repair_note:note,repair_cost:$('repairCost').value});t=updateLocal(out.repair);message('อัปเดตสถานะ '+t.repair_id+' สำเร็จ');openDetail(t)}catch(err){$('updateError').textContent=err.message+' · ตรวจสอบข้อมูลก่อนลองอีกครั้ง';if(err.code==='UNAUTHORIZED')logout()}finally{setBusy(false)}};
+
+// Auto-resume from the same browser tab. The form is hidden while the server checks the token.
+(async()=>{const s=readSession();if(!s)return;$('adminLogin').hidden=true;const msg=node('p','','กำลังเชื่อมต่อ Session เดิม…');$('adminGate').append(msg);try{await enterSession(s.token)}catch(e){if(e.code==='UNAUTHORIZED')logout();else{key='';role='';tickets=[]}$('adminError').textContent=e.message}finally{msg.remove();$('adminLogin').hidden=false}})();
+setInterval(()=>{if(key&&readSession()?.token!==key&&!busy){logout();$('adminError').textContent='Session หมดอายุ กรุณาเข้าสู่ระบบใหม่'}},15000);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
