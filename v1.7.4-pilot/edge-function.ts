@@ -5,7 +5,7 @@ const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
 const originAllowed = (o:string) => o === "https://bls-rjrh.github.io" || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 const uuid = (v:unknown) => typeof v==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const nameOK = (v:unknown) => typeof v==="string" && /^[a-z0-9][a-z0-9_.-]{2,31}$/.test(v);
-const passwordOK = (v:unknown) => typeof v==="string" && v.length>=12 && new TextEncoder().encode(v).length<=72 && /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v) && /[^a-zA-Z0-9]/.test(v);
+const passwordOK = (v:unknown) => typeof v==="string" && v.length>=8 && new TextEncoder().encode(v).length<=72 && /[a-zA-Z]/.test(v) && /[0-9]/.test(v);
 const roleOK = (v:unknown) => v==="admin"||v==="staff";
 class Failure extends Error { status:number; code:string; constructor(status:number,code:string){super(code);this.status=status;this.code=code;} }
 const fail=(status:number,code:string):never=>{throw new Failure(status,code)};
