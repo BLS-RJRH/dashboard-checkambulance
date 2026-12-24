@@ -24,3 +24,6 @@
 - ทบทวน UI/session storage และนโยบาย CSP / XSS ก่อนใช้ข้อมูลจริง
 
 ไม่มีการเปลี่ยน GAS หรือเว็บ V1.7.0. สิทธิ์ Export อยู่เฉพาะ Super Admin ในระบบใหม่; ยังไม่บังคับใช้กับ GAS จริง.
+
+## Domain (การจัดกลุ่มหน่วยงาน)
+Super Admin เลือก Domain สำหรับแต่ละบัญชีจาก rjrh.com, er.com, ems.com. ผู้ใช้ Login ด้วย Username เดียว ไม่ต้องพิมพ์ @. Domain เป็นข้อมูลภายในและไม่ใช่ที่อยู่อีเมลสำหรับส่งข้อความ; Auth ใช้ alias @rjrh.example เดิม. การเปลี่ยน Domain ไม่เปลี่ยน Username หรือรหัสผ่าน.
