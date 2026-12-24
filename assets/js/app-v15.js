@@ -12,11 +12,12 @@ import {bindExport} from './modules/export.js';
 import {bindFleet,renderFleet} from './modules/fleet.js';
 
 let pmCheckedToken='',pmAllowed=false;
-function renderAll(){render();renderFleet();$('maintenanceLink').hidden=!['admin','viewer'].includes(model.role);$('pmLink').hidden=!(model.role==='admin'&&pmAllowed&&pmCheckedToken===model.key)}
+function syncNotifications(){const link=$('notificationsLink');if(link)link.hidden=!(model.role==='admin'&&pmAllowed&&pmCheckedToken===model.key)}
+function renderAll(){render();renderFleet();$('maintenanceLink').hidden=!['admin','viewer'].includes(model.role);$('pmLink').hidden=!(model.role==='admin'&&pmAllowed&&pmCheckedToken===model.key);syncNotifications()}
 async function checkPM(){
- if(model.role!=='admin'||!model.key){pmAllowed=false;pmCheckedToken='';$('pmLink').hidden=true;return}
+ if(model.role!=='admin'||!model.key){pmAllowed=false;pmCheckedToken='';$('pmLink').hidden=true;syncNotifications();return}
  const token=model.key;if(pmCheckedToken===token)return;pmCheckedToken=token;pmAllowed=false;
- try{const x=await api('pm_status',{});if(model.key===token&&model.role==='admin'&&readSession()?.token===token){pmAllowed=x.role==='admin'&&x.version==='1.6';$('pmLink').hidden=!pmAllowed}}catch{if(pmCheckedToken===token){pmAllowed=false;pmCheckedToken='';$('pmLink').hidden=true}}
+ try{const x=await api('pm_status',{});if(model.key===token&&model.role==='admin'&&readSession()?.token===token){pmAllowed=x.role==='admin'&&x.version==='1.6';$('pmLink').hidden=!pmAllowed;syncNotifications()}}catch{if(pmCheckedToken===token){pmAllowed=false;pmCheckedToken='';$('pmLink').hidden=true;syncNotifications()}}
 }
 function validResult(result){
  if(!Array.isArray(result.rows)||result.rows.some(r=>!Array.isArray(r)||r.length!==43||typeof r[0]!=='string')||JSON.stringify(result.headers)!==JSON.stringify(HEADERS))throw Error('โครงสร้างข้อมูล API ไม่ตรงกับ A–AQ');
@@ -50,7 +51,7 @@ $('filters').onsubmit=e=>{e.preventDefault();search()};
 $('reset').onclick=()=>{model.requestId++;setBusy(false);defaults();saveFilters(filters());model.state=null;model.selectedDay=null;model.page=1;renderAll();$('mode').textContent=roleLabel();notice('ล้างตัวกรองและผลการค้นหาแล้ว · ข้อมูลในชีตไม่ถูกลบ')};
 bindDashboard();bindAuth(search);bindExport();bindFleet();
 // Existing auth handler clears the session first; clear new fleet DOM immediately as well.
-$('disconnect').addEventListener('click',()=>{renderFleet();$('maintenanceLink').hidden=true;$('pmLink').hidden=true;pmAllowed=false;pmCheckedToken=''});
+$('disconnect').addEventListener('click',()=>{renderFleet();$('maintenanceLink').hidden=true;$('pmLink').hidden=true;pmAllowed=false;pmCheckedToken='';syncNotifications()});
 $('fleetRefresh').onclick=()=>{if(!model.busy&&model.state)search({background:true})};
 setInterval(()=>{
  if(!$('fleetAuto').checked||document.hidden||model.busy||!model.state||!model.key||$('configDialog').open||$('detailDialog').open)return;

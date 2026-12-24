@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./assets/css/fleet.css">
 </head>
 <body>
-<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><a class="settings" id="pmLink" href="./pm.html" hidden>▣ บำรุงรักษา</a><a class="settings" id="maintenanceLink" href="./maintenance.html" hidden>⚒ แจ้งซ่อม</a><span class="mode" id="mode">ยังไม่เชื่อมต่อ</span><button class="settings" id="settings">⚙ รหัสเข้าถึง</button></div></header>
+<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><a class="settings" id="notificationsLink" href="./notifications.html" hidden>♢ แจ้งเตือน</a><a class="settings" id="pmLink" href="./pm.html" hidden>▣ บำรุงรักษา</a><a class="settings" id="maintenanceLink" href="./maintenance.html" hidden>⚒ แจ้งซ่อม</a><span class="mode" id="mode">ยังไม่เชื่อมต่อ</span><button class="settings" id="settings">⚙ รหัสเข้าถึง</button></div></header>
 <main>
 <div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p id="introText">ติดตามประวัติการตรวจประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
 <form class="panel filters" id="filters">
@@ -41,7 +41,7 @@
 </main>
 <dialog id="configDialog"><h2>เข้าสู่ระบบ Dashboard</h2><p>เชื่อมต่อกับฐานข้อมูล Google Sheets ของหน่วยงานโดยตรง กรุณากรอก Dashboard access key ที่ผู้ดูแลระบบกำหนด เพื่อดูข้อมูลจริง</p><div class="field"><label for="accessKey">Dashboard access key</label><input id="accessKey" type="password" autocomplete="off" placeholder="กรอกรหัสเข้าถึง Dashboard" spellcheck="false"></div><p id="connectError" role="alert" style="color:#bf4350"></p><div class="dialog-actions"><button class="btn secondary" id="disconnect" hidden>ออกจากระบบ</button><button class="btn secondary" id="cancelConfig">ยกเลิก</button><button class="btn primary" id="connect">เชื่อมต่อ</button></div></dialog>
 <dialog id="detailDialog"><h2>รายละเอียดการตรวจเช็ค</h2><p id="detailSub"></p><div id="detailGrid" class="detail-grid"></div><div class="dialog-actions"><button class="btn primary" id="repairFromInspection" hidden>แจ้งซ่อมรายการผิดปกติ</button><button class="btn secondary" id="closeDetail">ปิด</button></div></dialog>
-<script type="module" src="./assets/js/app-v15.js?v=20261224-pm16"></script>
+<script type="module" src="./assets/js/app-v15.js?v=20261225-notify17"></script>
 </body>
 </html>
 
