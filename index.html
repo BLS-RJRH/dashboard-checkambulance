@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./fleet.css">
 <style>[hidden]{display:none!important}</style></head>
 <body>
-<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><a class="settings" id="notificationsLink" href="./notifications.html" hidden>♢ แจ้งเตือน</a><a class="settings" id="pmLink" href="./pm.html" hidden>▣ บำรุงรักษา</a><a class="settings" id="maintenanceLink" href="./maintenance.html" hidden>⚒ แจ้งซ่อม</a><a class="settings" id="identityLink" href="./identity.html" hidden>บัญชี / จัดการสิทธิ์</a><span class="mode" id="mode">Viewer</span><button class="settings" id="settings">เข้าสู่ระบบ</button></div></header>
+<header><div class="brand"><div class="mark" aria-hidden="true">✚</div><div><strong>AMBULANCE INSPECTION</strong><small>ระบบบริหารการตรวจเช็ครถพยาบาล</small></div></div><div class="head-right"><a class="settings" id="notificationsLink" href="./notifications.html" hidden>♢ แจ้งเตือน</a><a class="settings" id="pmLink" href="./pm.html" hidden>▣ บำรุงรักษา</a><a class="settings" id="maintenanceLink" href="./maintenance.html" hidden>⚒ แจ้งซ่อม</a><a class="settings" id="identityLink" href="./identity.html" hidden>บัญชีของฉัน</a><span class="mode" id="mode">Viewer</span><button class="settings" id="settings">เข้าสู่ระบบ</button></div></header>
 <main>
 <div class="intro"><div><div class="eyebrow">MONTHLY REPORT</div><h1>สรุปการตรวจเช็ครถพยาบาล</h1><p id="introText">ติดตามประวัติการตรวจประจำเดือน</p></div><div class="date-label" id="period">ข้อมูลประจำเดือน</div></div>
 <form class="panel filters" id="filters">
@@ -41,8 +41,9 @@
 </main>
 
 <dialog id="detailDialog"><h2>รายละเอียดการตรวจเช็ค</h2><p id="detailSub"></p><div id="detailGrid" class="detail-grid"></div><div class="dialog-actions"><button class="btn primary" id="repairFromInspection" hidden>แจ้งซ่อมรายการผิดปกติ</button><button class="btn secondary" id="closeDetail">ปิด</button></div></dialog>
-<script type="module" src="./dashboard-app.js?v=174-remember"></script>
+<script type="module" src="./dashboard-app.js?v=174-role-menu"></script>
 </body>
 </html>
+
 
 
