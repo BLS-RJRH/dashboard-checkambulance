@@ -1,7 +1,7 @@
 import {requireLogin,roleName} from './auth-navigation.js';
-import {gateway,me} from './session-v15.js';
+import {gateway,me} from './session-v15.js?v=174-remember';
 
-import {readSession,loginSession,clearSession,revokeSession} from './session-v15.js';
+import {readSession,loginSession,clearSession,revokeSession} from './session-v15.js?v=174-remember';
 const $=id=>document.getElementById(id);
 const statusNames={submitted:'รอดำเนินการ',in_progress:'กำลังซ่อม',completed:'ซ่อมเสร็จ',delete_pending:'กำลังลบ (รอดำเนินการต่อ)'};
 const priorityNames={normal:'ปกติ',urgent:'เร่งด่วน',critical:'เร่งด่วนมาก'};
@@ -74,4 +74,5 @@ $('updateForm').onsubmit=async e=>{e.preventDefault();if(busy||role!=='admin'||!
 (async()=>{const s=readSession();if(!s){requireLogin('maintenance.html');return;}$('adminLogin').hidden=true;const msg=node('p','','กำลังเชื่อมต่อ Session เดิม…');$('adminGate').append(msg);try{await enterSession(s.token)}catch(e){if(e.code==='UNAUTHORIZED')logout();else{key='';role='';tickets=[]}$('adminError').textContent=e.message}finally{msg.remove();$('adminLogin').hidden=true}})();
 setInterval(()=>{if(key&&readSession()?.token!==key&&!busy){logout();$('adminError').textContent='Session หมดอายุ กรุณาเข้าสู่ระบบใหม่'}},15000);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
 

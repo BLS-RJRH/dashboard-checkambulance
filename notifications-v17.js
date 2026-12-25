@@ -1,7 +1,7 @@
 import {requireLogin,roleName} from './auth-navigation.js';
-import {gateway,me} from './session-v15.js';
+import {gateway,me} from './session-v15.js?v=174-remember';
 import {HEADERS} from './config.js';
-import {readSession,clearSession,revokeSession} from './session-v15.js';
+import {readSession,clearSession,revokeSession} from './session-v15.js?v=174-remember';
 import {bangkokDate,monthsForWindow,inspectionAlerts,repairAlerts,pmAlerts,sortAlerts,validDate} from './notification-rules-v17.js';
 const $=id=>document.getElementById(id),n=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const severity={urgent:'เร่งด่วน',warn:'เฝ้าระวัง',info:'ทั่วไป'},pill={urgent:'danger',warn:'warn',info:'info'},links={inspection:'./',repair:'./maintenance.html',pm:'./pm.html'};
@@ -38,3 +38,4 @@ $('refresh').onclick=load;$('logout').onclick=()=>{const k=token;void revokeSess
 (async()=>{const s=readSession();if(!s){requireLogin('notifications.html');return}try{const auth=await me();if(auth.profile.must_change_password){requireLogin('notifications.html');return}if(!auth.permissions.includes('notifications.read')){gate('คุณไม่มีสิทธิ์เข้าศูนย์แจ้งเตือน');return}currentRole=auth.profile.role_code;token=s.token;await load()}catch(e){gate(e.message)}})();
 setInterval(()=>{if(token&&readSession()?.token!==token)gate('Session หมดอายุ กรุณากลับ Dashboard')},5000);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+

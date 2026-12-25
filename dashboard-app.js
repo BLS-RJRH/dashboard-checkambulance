@@ -8,7 +8,7 @@ import {fillFilters,defaults,filters} from './filters.js';
 import {render,bindDashboard} from './dashboard-v15.js';
 import {bindFleet,renderFleet} from './fleet.js';
 import {buildXlsx} from './export.js';
-import {readSession,me,gateway,revokeSession} from './session-v15.js';
+import {readSession,me,gateway,revokeSession} from './session-v15.js?v=174-remember';
 let signedIn=false;
 function validate(out){if(!Array.isArray(out.rows)||out.rows.some(r=>!Array.isArray(r)||r.length!==43||typeof r[0]!=='string')||JSON.stringify(out.headers)!==JSON.stringify(HEADERS))throw Error("ข้อมูล A–AQ ไม่ตรงกัน")}
 function clear(){model.state=null;model.selectedDay=null;model.page=1;if($('detailDialog').open)$('detailDialog').close();$('detailGrid').replaceChildren();$('detailSub').textContent='';render();renderFleet();$('publicBars').replaceChildren()}
@@ -27,3 +27,4 @@ $('fleetRefresh').onclick=()=>void search(true);bindDashboard();bindFleet();fill
 (async()=>{if(readSession()){try{const result=await me();if(result.profile.must_change_password){location.href=loginUrl('index.html');return}signedIn=true;model.roleCode=result.profile.role_code;model.role=model.roleCode==='staff'?'viewer':'admin';model.grants=result.permissions;model.key='pilot'}catch(e){notice(e.message,'error');if(!readSession()){menus();void search()}return}}menus();void search()})();
 setInterval(()=>{if(signedIn&&!readSession()){model.requestId++;signedIn=false;model.role='';model.roleCode='';model.grants=[];model.key='';setBusy(false);clear();menus();notice('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่');return}if(signedIn&&$('fleetAuto').checked&&!document.hidden&&!$('detailDialog').open&&model.state&&!model.busy&&JSON.stringify(filters())===JSON.stringify(model.state.filter))void search(true)},60000);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+

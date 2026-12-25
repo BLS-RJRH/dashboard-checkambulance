@@ -1,7 +1,7 @@
 import {requireLogin,roleName} from './auth-navigation.js';
-import {gateway,me} from './session-v15.js';
+import {gateway,me} from './session-v15.js?v=174-remember';
 
-import {readSession,clearSession,revokeSession} from './session-v15.js';
+import {readSession,clearSession,revokeSession} from './session-v15.js?v=174-remember';
 import {scheduleStatus} from './pm-calc.js';
 const $=id=>document.getElementById(id),cars=['51','52','53'],labels={vehicles:'ทะเบียนรถ',schedules:'กำหนดบำรุงรักษา',records:'ประวัติเข้ารับบริการ'},states={unknown:'ยังประเมินไม่ได้',ok:'ยังไม่ถึงกำหนด',soon:'ใกล้ครบ / ถึงกำหนด',overdue:'เกินกำหนด'},styles={unknown:'',ok:'ok',soon:'warn',overdue:'danger'},vehicleStates={unknown:'ไม่ระบุ',active:'ใช้งาน',maintenance:'เข้าซ่อมบำรุง',inactive:'งดใช้งาน'};
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
@@ -54,3 +54,4 @@ $('refresh').onclick=()=>run(load);$('export').onclick=()=>run(async()=>download
 $('logout').onclick=()=>{const t=token;void revokeSession(t);clearSession();gate('ออกจากระบบแล้ว')};
 async function start(){const s=readSession();if(!s){requireLogin('pm.html');return}token=s.token;try{const auth=await me();if(auth.profile.must_change_password){requireLogin('pm.html');return}if(!auth.permissions.includes('pm.read'))throw Object.assign(Error('คุณไม่มีสิทธิ์เข้าหน้าบำรุงรักษา'),{code:'FORBIDDEN'});const status=await api('pm_status');if(status.role!=='admin'||status.version!=='1.6')throw Error('ไม่มีสิทธิ์หรือ API ยังไม่พร้อม');await load();$('export').hidden=status.can_export!==true;$('content').hidden=false;$('logout').hidden=false;$('role').textContent=roleName(auth.profile.role_code)+' · PM V1.6'}catch(e){if(e.code==='UNAUTHORIZED')clearSession();gate(e.message)}}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});setInterval(()=>{if(token&&readSession()?.token!==token)gate('Session หมดอายุ กรุณากลับ Dashboard')},10000);start();
+
