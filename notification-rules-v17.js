@@ -30,6 +30,7 @@ export function repairAlerts(tickets,today){const start=addDays(today,-7),out=[]
 export function pmAlerts(data,today){const out=[];for(const v of data.vehicles){const car=String(v.car_id);if(!CARS.includes(car))continue;if(['maintenance','inactive'].includes(v.status))out.push(row('pm',v.status==='inactive'?'urgent':'warn',car,v.status==='maintenance'?'ทะเบียนระบุเข้าซ่อมบำรุง':'ทะเบียนระบุงดใช้งาน','สถานะที่ Admin บันทึกในทะเบียนรถ ไม่ใช่ผลรับรองความพร้อม',datePart(v.updated_at),'บำรุงรักษา'))}
  for(const s of data.schedules){const car=String(s.car_id);if(!CARS.includes(car))continue;const p=scheduleStatus(s,data.latest[car],today);if(!['overdue','soon','unknown'].includes(p.state))continue;
  const detail=[p.dueDate?'ครบวันที่ '+p.dueDate:'',p.dueKm!=null?'ครบที่ '+p.dueKm+' กม.':'',p.days!=null?(p.days<0?'เกิน '+Math.abs(p.days):'เหลือ '+p.days)+' วัน':'',p.km!=null?(p.km<0?'เกิน '+Math.abs(p.km):'เหลือ '+p.km)+' กม.':''].filter(Boolean).join(' · ');
- out.push(row('pm',p.state==='overdue'?'urgent':p.state==='soon'?'warn':'info',(p.state==='overdue'?'เกินกำหนด: ':p.state==='soon'?'ใกล้ครบ / ถึงกำหนด: ':'ประเมินรอบไม่ได้: ')+String(s.item??'รายการบำรุงรักษา'),detail||'ตรวจสอบวันที่ เลขไมล์ และรอบบำรุงล่าสุด',p.dueDate||'','บำรุงรักษา'))
+ out.push(row('pm',p.state==='overdue'?'urgent':p.state==='soon'?'warn':'info',car,(p.state==='overdue'?'เกินกำหนด: ':p.state==='soon'?'ใกล้ครบ / ถึงกำหนด: ':'ประเมินรอบไม่ได้: ')+String(s.item??'รายการบำรุงรักษา'),detail||'ตรวจสอบวันที่ เลขไมล์ และรอบบำรุงล่าสุด',p.dueDate||'','บำรุงรักษา'))
  }return out}
 export function sortAlerts(items){const rank={urgent:0,warn:1,info:2};return [...items].sort((a,b)=>rank[a.severity]-rank[b.severity]||b.date.localeCompare(a.date)||a.car.localeCompare(b.car))}
+
