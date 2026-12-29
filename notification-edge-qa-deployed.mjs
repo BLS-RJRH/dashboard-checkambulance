@@ -48,16 +48,30 @@ function addDays(date,n){if(!validDate(date))throw Error('วันที่ไ�
 const daysBetween=(a,b)=>validDate(a)&&validDate(b)?Math.round((Date.parse(b)-Date.parse(a))/86400000):null;
 function monthsForWindow(today){return [...new Set([addDays(today,-7).slice(0,7),today.slice(0,7)])].map(x=>({year:Number(x.slice(0,4)),month:Number(x.slice(5)),car:'all'}))}
 const row=(category,severity,car,title,detail,date,source)=>({category,severity,car,title,detail,date,source});
-function inspectionAlerts(rows,today){const start=addDays(today,-7),slots=new Set(),groups=new Map(),out=[];
+// A duty day runs 07:00-06:59 Bangkok: a night-shift record saved at 01:00 belongs to the previous date.
+const DAY_START=7;
+function dutyDate(v){
+ const s=String(v??''),m=s.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?(Z|[+-]\d{2}:?\d{2})?$/);
+ if(!m||!validDate(m[1]))return '';
+ if(m[2]===undefined)return m[1];
+ const local=Date.parse(m[1]+'T'+m[2]+':'+m[3]+':00'+(m[5]?m[5].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2'):'+07:00'))+(7-DAY_START)*3600000;
+ return Number.isFinite(local)?new Date(local).toISOString().slice(0,10):'';
+}
+// Inspection scope: yesterday (daily report) and today (urgent mail only).
+function inspectionAlerts(rows,today){const start=addDays(today,-1),groups=new Map(),out=[];
  for(const r of rows){if(!Array.isArray(r)||r.length!==43)throw Error('โครงสร้างข้อมูลตรวจรถไม่ถูกต้อง');
-  const day=datePart(r[0]),car=carCode(r[3]),sh=shift(r[2]);if(!validDate(day)||day<start||day>today||!CARS.includes(car))continue;
-  if(SHIFTS.includes(sh))slots.add(day+'|'+car+'|'+sh);
+  const day=dutyDate(r[0]),car=carCode(r[3]),sh=shift(r[2]);if(!validDate(day)||day<start||day>today||!CARS.includes(car))continue;
   const issues=HEADERS.flatMap((h,i)=>i>=5&&String(r[i]??'').trim()==='ผิดปกติ'?[h]:[]);
   if(issues.length){const k=day+'|'+car+'|'+sh;const g=groups.get(k)||{day,car,sh,items:new Set()};issues.forEach(x=>g.items.add(x));groups.set(k,g)}
  }
- for(const g of groups.values())out.push(row('inspection','urgent',g.car,'พบผลตรวจผิดปกติ '+g.items.size+' รายการ','เวร'+(g.sh||'ไม่ระบุ')+' · '+[...g.items].join(' • ')+' · ผลตรวจ ณ วันดังกล่าว ไม่ยืนยันสถานะปัจจุบัน',g.day,'Dashboard'));
- for(let d=start;d<today;d=addDays(d,1))for(const car of CARS){const missing=SHIFTS.filter(sh=>!slots.has(d+'|'+car+'|'+sh));if(missing.length)out.push(row('inspection','warn',car,'ไม่พบข้อมูลตรวจ '+missing.length+' เวร','เวร'+missing.join(' / เวร')+' · ตามสมมติฐานตรวจ 3 เวร/วัน กรุณาตรวจสอบตารางปฏิบัติงาน',d,'Dashboard'))}
+ // Item names come only from the fixed HEADERS list; free text typed in the sheet never reaches the email.
+ for(const g of groups.values())out.push({...row('inspection','urgent',g.car,'พบผลตรวจผิดปกติ '+g.items.size+' รายการ','',g.day,'Dashboard'),shift:SHIFTS.includes(g.sh)?g.sh:'',items:HEADERS.filter(h=>g.items.has(h))});
  return out
+}
+// Every vehicle and every shift of one day: was an inspection recorded? Uses the duty day.
+function inspectionCoverage(rows,date){
+ const seen=new Set(rows.filter(r=>dutyDate(r[0])===date).map(r=>carCode(r[3])+'|'+shift(r[2])));
+ return {date,cars:CARS.map(car=>({car,shifts:SHIFTS.map(name=>({name,done:seen.has(car+'|'+name)}))}))};
 }
 function repairAlerts(tickets,today){const start=addDays(today,-7),out=[];for(const t of tickets){const car=String(t.car_id);if(!CARS.includes(car))continue;const created=datePart(t.created_at),age=daysBetween(created,today),ref=String(t.repair_id??''),category=String(t.category??'งานซ่อม');
  if(['submitted','in_progress'].includes(t.status)){
@@ -96,60 +110,106 @@ function validateSettings(x){
 }
 const defaultSettings={dailyHour:8,recipients:[]};
 const safeAlert=(a,id,date,label)=>{requireOk(CARS.includes(a.car)&&categories.includes(a.category)&&severities.includes(a.severity)&&typeof label==='string','SOURCE_INVALID',502);return {id,category:a.category,severity:a.severity,car:a.car,date:validDate(date)?date:null,label}};
+// "ระบบส่องแสงสว่างตัวรถ [ไฟเบรค]" -> "ไฟเบรค"; ambiguous groups keep their prefix, e.g. "วิทยุสื่อสาร: รับสัญญาณ".
+const itemName=h=>{const m=h.match(/^(.*?)\s*\[(.+)\]$/);return !m?h:/^(ระบบ|สัญญาณเสียง)/.test(m[1])?m[2]:m[1]+': '+m[2]};
 async function snapshotFromSources(inspections,repairs,pm,day){
- requireOk(inspections.every(x=>Array.isArray(x.rows)&&JSON.stringify(x.headers)===JSON.stringify(HEADERS)), 'SOURCE_INVALID',502);
+ // Structural faults still stop everything: shifted columns would produce wrong alerts.
+ const matches=x=>Array.isArray(x.rows)&&JSON.stringify(x.headers)===JSON.stringify(HEADERS);
+ const emptyMonth=x=>Array.isArray(x.rows)&&x.rows.length===0&&(x.headers==null||(Array.isArray(x.headers)&&x.headers.length===0));
+ // A brand-new month may have no sheet yet; accept that only when another month in the window is valid.
+ requireOk(inspections.some(matches)&&inspections.every(x=>matches(x)||emptyMonth(x)),'SOURCE_INVALID',502);
  requireOk(Array.isArray(repairs.rows)&&Array.isArray(pm.vehicles)&&Array.isArray(pm.schedules)&&pm.latest&&pm.today===day,'SOURCE_INVALID',502);
- const ir=inspections.flatMap(x=>x.rows);
- for(const r of ir){requireOk(Array.isArray(r)&&r.length===43&&validDate(datePart(r[0]))&&CARS.includes(carCode(r[3])),'SOURCE_INVALID',502);}
- const alerts=[];
+ const alerts=[],notes=[],start=addDays(day,-1);
+ // Bad records are skipped and reported. Notes hold position, date and reason only, never the raw cell.
+ const skip=(category,source,index,reason,date)=>notes.push({category,text:source+' รายการที่ '+(index+1)+(validDate(date)?' (วันที่ '+dateLabel(date)+')':'')+': '+reason});
+ // The sheet gateway drops unreadable rows itself and returns only how many.
+ const dropped=k=>Math.max(0,...inspections.map(x=>Number(x.meta?.[k])||0));
+ if(dropped('unknownCars'))notes.push({category:'inspection',text:'บันทึกตรวจรถเดือนนี้: เลขรถไม่ถูกต้อง '+dropped('unknownCars')+' แถว'});
+ if(dropped('skippedDates'))notes.push({category:'inspection',text:'บันทึกตรวจรถทั้งชีต: อ่านวันที่ไม่ได้ '+dropped('skippedDates')+' แถว'});
+ const ir=[];
+ for(const x of inspections)x.rows.forEach((r,i)=>{
+  if(!Array.isArray(r)||r.length!==43)return skip('inspection','บันทึกตรวจรถ',i,'จำนวนช่องข้อมูลไม่ครบ');
+  const d=dutyDate(r[0]);
+  if(!validDate(d))return skip('inspection','บันทึกตรวจรถ',i,'วันที่ไม่ถูกต้อง');
+  if(d<start)return;
+  if(d>day)return skip('inspection','บันทึกตรวจรถ',i,'วันที่อยู่ในอนาคต',d);
+  if(!CARS.includes(carCode(r[3])))return skip('inspection','บันทึกตรวจรถ',i,'เลขรถไม่ถูกต้อง',d);
+  ir.push(r);
+ });
  for(const a of inspectionAlerts(ir,day)){
-   // Only existing rule output's static title/shift classification; never include source detail.
-   const sh=SHIFTS.find(x=>a.detail.startsWith('เวร'+x))||'unknown';
-   const id=await digest(['inspection',a.car,a.date,a.severity==='urgent'?sh:'missing'].join('|'));
-   alerts.push(safeAlert(a,id,a.date,a.title));
+  // Items are part of the ID, so a new fault recorded later in the same shift alerts again.
+  const id=await digest(['inspection',a.car,a.date,a.shift||'unknown',...a.items].join('|'));
+  alerts.push({...safeAlert(a,id,a.date,(a.shift?'เวร'+a.shift:'ไม่ระบุเวร')+' ผิดปกติ '+a.items.length+' รายการ: '+a.items.map(itemName).join(', ')),shift:a.shift});
  }
- for(const r of repairs.rows){
-   requireOk(CARS.includes(String(r.car_id))&&safeId(r.repair_id)&&timestamp(r.created_at),'SOURCE_INVALID',502);
-   for(const a of repairAlerts([r],day)){const id=await digest(['repair',r.repair_id,a.severity==='urgent'?'urgent':'summary'].join('|'));alerts.push(safeAlert(a,id,a.date,a.title))}
+ for(const [i,r] of repairs.rows.entries()){
+  if(!r||!CARS.includes(String(r.car_id))||!safeId(r.repair_id)||!timestamp(r.created_at)){skip('repair','แจ้งซ่อม',i,'เลขรถ รหัสงาน หรือวันที่ไม่ถูกต้อง');continue}
+  for(const a of repairAlerts([r],day)){const id=await digest(['repair',r.repair_id,a.severity==='urgent'?'urgent':'summary'].join('|'));alerts.push(safeAlert(a,id,a.date,a.title))}
  }
- for(const v of pm.vehicles){
-   requireOk(CARS.includes(String(v.car_id)), 'SOURCE_INVALID',502);
-   for(const a of pmAlerts({vehicles:[v],schedules:[],latest:pm.latest},day)){
-    const id=await digest(['vehicle',v.car_id,v.status,String(v.updated_at||'unknown')].join('|'));alerts.push(safeAlert(a,id,a.date,a.title))
-   }
+ for(const [i,v] of pm.vehicles.entries()){
+  if(!v||!CARS.includes(String(v.car_id))){skip('pm','ทะเบียนรถ',i,'เลขรถไม่ถูกต้อง');continue}
+  for(const a of pmAlerts({vehicles:[v],schedules:[],latest:pm.latest},day)){
+   const id=await digest(['vehicle',v.car_id,v.status,String(v.updated_at||'unknown')].join('|'));alerts.push(safeAlert(a,id,a.date,a.title))
+  }
  }
- for(const s of pm.schedules){
-   requireOk(CARS.includes(String(s.car_id))&&safeId(s.id),'SOURCE_INVALID',502);
-   const status=scheduleStatus(s,pm.latest[s.car_id],day);
-   for(const a of pmAlerts({vehicles:[],schedules:[s],latest:pm.latest},day)){
-     const id=await digest(['pm',s.id,status.state,String(s.last_date||''),String(s.last_mileage||''),String(status.dueDate||''),String(status.dueKm??'')].join('|'));
-     const label=({overdue:'เกินกำหนดบำรุงรักษา',soon:'ใกล้ครบ / ถึงกำหนดบำรุงรักษา',unknown:'ประเมินรอบบำรุงรักษาไม่ได้'})[status.state];
-     alerts.push(safeAlert(a,id,a.date,label));
-   }
+ for(const [i,s] of pm.schedules.entries()){
+  if(!s||!CARS.includes(String(s.car_id))||!safeId(s.id)){skip('pm','รอบบำรุงรักษา',i,'เลขรถหรือรหัสรายการไม่ถูกต้อง');continue}
+  const status=scheduleStatus(s,pm.latest[s.car_id],day);
+  for(const a of pmAlerts({vehicles:[],schedules:[s],latest:pm.latest},day)){
+   const id=await digest(['pm',s.id,status.state,String(s.last_date||''),String(s.last_mileage||''),String(status.dueDate||''),String(status.dueKm??'')].join('|'));
+   const label=({overdue:'เกินกำหนดบำรุงรักษา',soon:'ใกล้ครบ / ถึงกำหนดบำรุงรักษา',unknown:'ประเมินรอบบำรุงรักษาไม่ได้'})[status.state];
+   alerts.push(safeAlert(a,id,a.date,label));
+  }
  }
  requireOk(alerts.length<=5000,'SOURCE_LIMIT',502);
- return {date:day,complete:true,alerts:sortAlerts(alerts.map(a=>({...a,date:a.date||''})))};
+ return {date:day,complete:true,alerts:sortAlerts(alerts.map(a=>({...a,date:a.date||''}))),notes,coverage:inspectionCoverage(ir,start)};
 }
-function renderMail(kind,date,alerts){
- const header=kind==='urgent'?'แจ้งเตือนเร่งด่วน':'สรุปแจ้งเตือนประจำวัน';
- const subject='[EMS] '+header+' · '+date;
- const counts=Object.fromEntries(severities.map(s=>[s,alerts.filter(a=>a.severity===s).length]));
- const summary=severities.map(s=>labels[s]+' '+counts[s]).join(' | ');
- const rows=alerts.slice(0,100), note='ข้อมูลตามที่บันทึกในระบบ ไม่ใช่การรับรองความพร้อมรถ · เวรตรวจเป็นสมมติฐาน 3 เวรต่อวัน';
- const extra=alerts.length>100?'แสดง 100 จาก '+alerts.length+' รายการ':'';
- const esc=escapeHTML;
- const html='<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#172b4d"><header style="background:#153d62;color:white;padding:24px"><b>EMS · RUAMJAIRAK HOSPITAL</b><h2>'+header+'</h2>'+esc(date)+'</header><div style="background:#edf4fa;padding:16px"><b>'+summary+'</b></div><table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px"><thead><tr><th>รถ</th><th>ประเภท</th><th>ระดับ</th><th>รายการ</th><th>วันที่</th></tr></thead><tbody>'+rows.map(a=>'<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb">'+esc(a.car)+'</td><td>'+labels[a.category]+'</td><td>'+labels[a.severity]+'</td><td>'+esc(a.label)+'</td><td>'+esc(a.date||'—')+'</td></tr>').join('')+'</tbody></table><p>'+extra+'</p><p>'+note+'</p><p><a href="https://bls-rjrh.github.io/dashboard-checkambulance/notifications.html">เปิด Notification Center</a></p></div>';
- return {subject,html,body:[subject,summary,...rows.map(a=>[a.car,labels[a.category],labels[a.severity],a.label,a.date||'—'].join(' | ')),extra,note,'https://bls-rjrh.github.io/dashboard-checkambulance/notifications.html'].join('\n')};
+function renderMail(kind,date,alerts,notes=[],coverage=null){
+ const esc=escapeHTML,daily=kind==='daily',when=dateLabel(date),yesterday=addDays(date,-1),header=daily?'สรุปแจ้งเตือนประจำวัน':'แจ้งเตือนเร่งด่วน';
+ // Daily report covers yesterday's inspections; repair and PM entries are the current state.
+ const problems=daily?alerts.filter(a=>a.category!=='inspection'||a.date===yesterday):alerts;
+ const cover=daily?coverage:null,slots=cover?cover.cars.flatMap(c=>c.shifts.map(s=>({car:c.car,...s}))):[],missing=slots.filter(s=>!s.done);
+ const missingByCar=cover?cover.cars.map(c=>({car:c.car,names:c.shifts.filter(s=>!s.done).map(s=>'เวร'+s.name)})).filter(c=>c.names.length):[];
+ const count=s=>problems.filter(a=>a.severity===s).length;
+ const subject='[EMS] '+header+' · '+when+(daily?(missing.length?' · ขาดตรวจ '+missing.length+' เวร':'')+(count('urgent')?' · เร่งด่วน '+count('urgent'):''):problems.length===1?' · รถ '+problems[0].car:'');
+ const summary=severities.map(s=>labels[s]+' '+count(s)).join(' | ')+(cover?' | ตรวจแล้ว '+(slots.length-missing.length)+'/'+slots.length+' เวร':'');
+ const rows=problems.slice(0,100),extra=problems.length>100?'แสดง 100 จาก '+problems.length+' รายการ':'';
+ const shown=notes.slice(0,20),moreNotes=notes.length>20?'และอีก '+(notes.length-20)+' รายการ':'';
+ const none='ไม่พบรายการผิดปกติในข้อมูลที่มีการบันทึก';
+ const note='ข้อมูลตามที่บันทึกในระบบ ณ เวลาที่ส่ง ไม่ใช่การรับรองความพร้อมรถ'+(cover?' · นับเวรตั้งแต่ 07:00 น. ถึงก่อน 07:00 น. ของวันถัดไป':'');
+ const site='https://bls-rjrh.github.io/dashboard-checkambulance/',link=site+(daily?'index.html':'notifications.html');
+ const coverTitle=cover?'การตรวจรถเมื่อวาน ('+dateLabel(cover.date)+')':'',coverText=missing.length?'ไม่พบบันทึกตรวจ '+missing.length+' จาก '+slots.length+' เวร':'ตรวจครบทุกคัน ทุกเวร';
+ const tone={urgent:['#b42318','#fef3f2'],warn:['#93560a','#fffaeb'],info:['#35536f','#f2f6fa'],ok:['#17663a','#ecfdf3']};
+ const h3=t=>'<h3 style="margin:24px 0 8px;font-size:16px;color:#153d62">'+t+'</h3>';
+ const cell='padding:10px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top;';
+ const card=(label,value,c)=>'<td style="width:33%;padding:12px 6px;text-align:center;background:'+c[1]+';border:4px solid #ffffff"><div style="font-size:24px;font-weight:bold;color:'+c[0]+'">'+value+'</div><div style="font-size:13px;color:#42526b">'+label+'</div></td>';
+ const cards=daily?'<table style="width:100%;border-collapse:collapse;margin-top:16px"><tr>'+card(labels.urgent,count('urgent'),count('urgent')?tone.urgent:tone.info)+card(labels.warn,count('warn'),count('warn')?tone.warn:tone.info)+(cover?card('ตรวจแล้ว (เวร)',(slots.length-missing.length)+'/'+slots.length,missing.length?tone.urgent:tone.ok):card(labels.info,count('info'),tone.info))+'</tr></table>':'';
+ const table=rows.map(a=>'<tr style="background:'+tone[a.severity][1]+'"><td style="'+cell+'white-space:nowrap"><b>รถ '+esc(a.car)+'</b><br><span style="color:'+tone[a.severity][0]+';font-weight:bold;font-size:13px">'+labels[a.severity]+'</span></td><td style="'+cell+'">'+esc(a.label)+'<br><span style="color:#5c6b7c;font-size:13px">'+labels[a.category]+(a.date?' · '+esc(dateLabel(a.date)):'')+'</span></td></tr>').join('');
+ const bad=(car,sh)=>problems.some(a=>a.category==='inspection'&&a.car===car&&a.shift===sh);
+ const box=(text,c)=>'<td style="padding:10px 4px;text-align:center;border:1px solid #d9e2ec;background:'+c[1]+';color:'+c[0]+';font-weight:bold;font-size:13px">'+text+'</td>';
+ const head='padding:8px 4px;border:1px solid #d9e2ec;background:#edf4fa;font-size:13px;text-align:center';
+ const grid=cover?'<table style="width:100%;border-collapse:collapse"><tr><th style="'+head+'">รถ</th>'+SHIFTS.map(s=>'<th style="'+head+'">เวร'+s+'</th>').join('')+'</tr>'+cover.cars.map(c=>'<tr><td style="'+head+';font-weight:bold">'+esc(c.car)+'</td>'+c.shifts.map(s=>!s.done?box('✕ ไม่มีบันทึก',tone.urgent):bad(c.car,s.name)?box('! พบผิดปกติ',tone.warn):box('✓ ตรวจแล้ว',tone.ok)).join('')+'</tr>').join('')+'</table>':'';
+ const html='<div style="font-family:Arial,Tahoma,sans-serif;max-width:640px;margin:auto;color:#172b4d;font-size:15px;line-height:1.55;background:#ffffff"><div style="background:#153d62;color:#ffffff;padding:20px"><b style="font-size:13px">EMS · RUAMJAIRAK HOSPITAL</b><h2 style="margin:6px 0 2px;font-size:21px">'+header+'</h2>'+esc(when)+'</div><div style="padding:0 16px 20px">'
+  +cards+(daily?h3('ปัญหาที่ต้องดู'):'<div style="height:16px"></div>')
+  +(rows.length?'<table style="width:100%;border-collapse:collapse;text-align:left">'+table+'</table>':'<p style="margin:0">'+none+'</p>')+(extra?'<p>'+extra+'</p>':'')
+  +(cover?h3(coverTitle)+'<p style="margin:0 0 8px;font-weight:bold;color:'+(missing.length?tone.urgent:tone.ok)[0]+'">'+coverText+'</p>'+grid+(missingByCar.length?'<p style="margin:12px 0 4px"><b>เวรที่ต้องติดตาม</b></p>'+missingByCar.map(c=>'<div style="padding:2px 0">รถ '+esc(c.car)+': '+c.names.join(', ')+'</div>').join(''):''):'')
+  +(notes.length?h3('ข้อมูลที่ระบบข้ามไป ('+notes.length+')')+'<p style="margin:0 0 4px;color:#5c6b7c;font-size:13px">กรุณาแก้ในระบบ เพราะรายการเหล่านี้ไม่ได้ถูกนำมาประเมิน</p>'+shown.map(n=>'<div style="padding:4px 0">'+esc(n.text)+'</div>').join('')+(moreNotes?'<div>'+moreNotes+'</div>':''):'')
+  +'<p style="margin:24px 0 12px"><a href="'+link+'" style="display:inline-block;background:#155eaf;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">'+(daily?'เปิด Dashboard':'เปิดศูนย์แจ้งเตือน')+'</a></p><p style="margin:0;color:#5c6b7c;font-size:13px">'+note+'</p></div></div>';
+ const body=[subject,...(daily?[summary]:[]),'',...(rows.length?rows.map(a=>'- รถ '+a.car+' | '+labels[a.severity]+' | '+labels[a.category]+' | '+a.label+(a.date?' | '+dateLabel(a.date):'')):[none]),...(extra?[extra]:[]),
+  ...(cover?['',coverTitle,coverText,...missingByCar.map(c=>'- รถ '+c.car+': '+c.names.join(', '))]:[]),
+  ...(notes.length?['','ข้อมูลที่ระบบข้ามไป ('+notes.length+')',...shown.map(n=>'- '+n.text),...(moreNotes?[moreNotes]:[])]:[]),'',note,link].join('\n');
+ return {subject,html,body};
 }
 async function planJobs(settings,snapshot,now){
  requireOk(snapshot.complete===true&&snapshot.date===bangkokDate(now),'SOURCE_INCOMPLETE',502);
  const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',hourCycle:'h23'}).format(now));
  const output=[];
  for(const r of settings.recipients.filter(x=>x.enabled)){
-  const scope=snapshot.alerts.filter(x=>r.categories.includes(x.category));
-  if(r.daily&&h>=settings.dailyHour)output.push({key:await digest('daily|'+snapshot.date+'|'+r.email),email:r.email,kind:'daily',...renderMail('daily',snapshot.date,scope)});
+  const scope=snapshot.alerts.filter(x=>r.categories.includes(x.category)),notes=(snapshot.notes||[]).filter(x=>r.categories.includes(x.category));
+  // Never before 07:00: yesterday's night shift is not finished yet.
+  if(r.daily&&h>=Math.max(DAY_START,settings.dailyHour))output.push({key:await digest('daily|'+snapshot.date+'|'+r.email),email:r.email,kind:'daily',...renderMail('daily',snapshot.date,scope,notes,r.categories.includes('inspection')?snapshot.coverage:null)});
   if(r.urgent){
-   const unique=new Map(scope.filter(a=>a.severity==='urgent'&&(a.category!=='inspection'||a.date===snapshot.date)).map(a=>[a.id,a]));
+   // Inspection alerts include yesterday, so a fault saved just before midnight is not lost; claims prevent repeats.
+   const unique=new Map(scope.filter(a=>a.severity==='urgent').map(a=>[a.id,a]));
    for(const a of unique.values())output.push({key:await digest('urgent|'+r.email+'|'+a.id),email:r.email,kind:'urgent',...renderMail('urgent',snapshot.date,[a])});
   }
  }
@@ -247,7 +307,7 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
     if(d.action==='preview'){
       const config=validateSettings(d.settings),s=await snapshot();
       const jobs=await planJobs(config,s,clock());
-      const sample=renderMail('daily',s.date,s.alerts);
+      const sample=renderMail('daily',s.date,s.alerts,s.notes,s.coverage);
       return reply({status:'success',mode:'dry_run',date:s.date,counts:Object.fromEntries(severities.map(x=>[x,s.alerts.filter(a=>a.severity===x).length])),planned:jobs.length,report:sample,history:await history()});
     }
     throw new Fault('UNKNOWN_ACTION');
