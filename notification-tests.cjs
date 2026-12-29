@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const ctx=vm.createContext({Intl,Date,console});
+vm.runInContext(fs.readFileSync(__dirname+'/NotificationV172.gs','utf8'),ctx);
+const call=(code)=>vm.runInContext(code,ctx);
+ctx.now=new Date('2026-12-29T02:00:00Z');
+ctx.hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+ctx.input={complete:true,date:'2026-12-29',generatedAt:ctx.now.toISOString(),alerts:[{id:'inspection-1',category:'inspection',severity:'urgent',car:'51',date:'2026-12-29',title:'<private>'},{id:'pm-1',category:'pm',severity:'warn',car:'52',date:'2026-12-29'}]};
+ctx.config={dailyHour:8,recipients:[{email:'test@example.invalid',enabled:true,daily:true,urgent:true,categories:['inspection']}]};
+const plan=()=>call('notifyPlan(notifySettings(config),input,now,()=>false,hash)');
+let jobs=plan(); assert.equal(jobs.length,2);assert.match(jobs[0].report.html,/ตรวจเช็ครถ/);assert.doesNotMatch(jobs[0].report.html,/private|บำรุงรักษา/);assert.equal(jobs[1].kind,'urgent');
+ctx.input.alerts.push(ctx.input.alerts[0]);assert.equal(plan().filter(j=>j.kind==='urgent').length,1);
+ctx.claimed=jobs[1].key;assert.equal(call('notifyPlan(notifySettings(config),input,now,k=>k===claimed,hash)').length,1);
+ctx.input.complete=false;assert.throws(plan,/Incomplete/);ctx.input.complete=true;
+ctx.input.generatedAt='2026-12-28T02:00:00Z';assert.throws(plan,/freshness/);ctx.input.generatedAt=ctx.now.toISOString();
+ctx.config.recipients[0].enabled=false;assert.equal(plan().length,0);ctx.config.recipients[0].enabled=true;
+ctx.config.recipients[0].email='invalid';assert.throws(plan,/recipient/);
+assert.throws(()=>call('fetchTrustedNotificationSnapshot_()'),/not configured/);
+console.log('PASS: recipient filtering, HTML privacy, urgent dedup, claim exclusion, incomplete and stale data, disabled/invalid recipient, fail-closed adapter.');
