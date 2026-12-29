@@ -2,12 +2,12 @@ import {requireLogin,roleName} from './auth-navigation.js';
 import {gateway,me} from './session-v15.js?v=174-remember';
 import {HEADERS} from './config.js';
 import {readSession,clearSession,revokeSession} from './session-v15.js?v=174-remember';
-import {bangkokDate,monthsForWindow,inspectionAlerts,repairAlerts,pmAlerts,sortAlerts,validDate} from './notification-rules-v17.js';
+import {bangkokDate,monthsForWindow,inspectionAlerts,repairAlerts,pmAlerts,sortAlerts,validDate} from './notification-rules-v17.js?v=172-notify-qa';
 const $=id=>document.getElementById(id),n=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const severity={urgent:'เร่งด่วน',warn:'เฝ้าระวัง',info:'ทั่วไป'},pill={urgent:'danger',warn:'warn',info:'info'},links={inspection:'./',repair:'./maintenance.html',pm:'./pm.html'};
 const sources=[['inspection','ตรวจเช็ค / ความพร้อม'],['repair','แจ้งซ่อม'],['pm','บำรุงรักษา']];
 let currentRole='',token='',revision=0,busy=false,items=[],status={};
-function gate(msg){revision++;token='';busy=false;items=[];status={};for(const id of ['sources','stats','list'])$(id).replaceChildren();$('content').hidden=true;document.querySelectorAll('[data-admin]').forEach(el=>el.hidden=true);$('role').textContent='ยังไม่เชื่อมต่อ';$('notice').textContent=msg;$('notice').classList.add('error')}
+function gate(msg){$('notificationSettings').hidden=true;revision++;token='';busy=false;items=[];status={};for(const id of ['sources','stats','list'])$(id).replaceChildren();$('content').hidden=true;document.querySelectorAll('[data-admin]').forEach(el=>el.hidden=true);$('role').textContent='ยังไม่เชื่อมต่อ';$('notice').textContent=msg;$('notice').classList.add('error')}
 function sessionError(){return Object.assign(Error('Session หมดอายุ กรุณากลับ Dashboard'),{code:'UNAUTHORIZED'})}
 async function request(action,params={},key=token){if(!key)throw sessionError();const out=await gateway(action,params);if(out.role!=='admin')throw Object.assign(Error('เฉพาะ Admin'),{code:'FORBIDDEN'});return out}
 function render(){const scope=sortAlerts(items.filter(x=>($('car').value==='all'||x.car===$('car').value)&&($('category').value==='all'||x.category===$('category').value)));
@@ -29,7 +29,7 @@ async function load(){if(busy)return;busy=true;const id=++revision,key=token;ite
  if(readSession()?.token!==key)throw sessionError();
  for(const r of results)if(r.status==='rejected'&&['UNAUTHORIZED','FORBIDDEN'].includes(r.reason?.code))throw r.reason;
  results.forEach((r,i)=>{const name=jobs[i][0];status[name]=r.status==='fulfilled'?{ok:true,message:r.value.length+' รายการแจ้งเตือน'}:{ok:false,message:'โหลดไม่สำเร็จ · ลองรีเฟรช'};if(r.status==='fulfilled')items.push(...r.value)});
- $('role').textContent=roleName(currentRole)+' · V1.7.4';document.querySelectorAll('[data-admin]').forEach(el=>el.hidden=false);$('content').hidden=false;const complete=results.every(r=>r.status==='fulfilled');$('notice').textContent=(complete?'อัปเดตข้อมูลสำเร็จ':'โหลดได้บางส่วน · ห้ามตีความว่าไม่มีปัญหา')+' · '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});$('notice').classList.toggle('error',!complete);render()
+ $('role').textContent=roleName(currentRole)+' · V1.7.4';$('notificationSettings').hidden=currentRole!=='super_admin';document.querySelectorAll('[data-admin]').forEach(el=>el.hidden=false);$('content').hidden=false;const complete=results.every(r=>r.status==='fulfilled');$('notice').textContent=(complete?'อัปเดตข้อมูลสำเร็จ':'โหลดได้บางส่วน · ห้ามตีความว่าไม่มีปัญหา')+' · '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});$('notice').classList.toggle('error',!complete);render()
  }catch(e){if(id!==revision)return;if(e.code==='UNAUTHORIZED')clearSession();gate(e.code==='FORBIDDEN'?'หน้านี้เปิดให้ Admin เท่านั้น':e.code==='UNAUTHORIZED'?'Session หมดอายุ กรุณากลับ Dashboard':'เชื่อมต่อไม่ได้ กรุณากลับ Dashboard แล้วลองใหม่')}
  finally{if(id===revision){busy=false;$('refresh').disabled=false}}
 }
@@ -38,4 +38,5 @@ $('refresh').onclick=load;$('logout').onclick=()=>{const k=token;void revokeSess
 (async()=>{const s=readSession();if(!s){requireLogin('notifications.html');return}try{const auth=await me();if(auth.profile.must_change_password){requireLogin('notifications.html');return}if(!auth.permissions.includes('notifications.read')){gate('คุณไม่มีสิทธิ์เข้าศูนย์แจ้งเตือน');return}currentRole=auth.profile.role_code;token=s.token;await load()}catch(e){gate(e.message)}})();
 setInterval(()=>{if(token&&readSession()?.token!==token)gate('Session หมดอายุ กรุณากลับ Dashboard')},5000);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
 
