@@ -1,6 +1,6 @@
 /** Separate Apps Script project, owned by approved sender. Do not install trigger until authorized.
  * Script Properties: NOTIFY_EDGE_URL, NOTIFY_PUBLIC_KEY, NOTIFY_WORKER_SECRET, NOTIFY_SENDER.
- * NOTIFY_ENABLE_SEND must remain absent/false until production approval.
+ * NOTIFY_ENABLE_SEND must remain absent/false until approval. Set NOTIFY_SEND_MODE=test or automatic separately; test requires NOTIFY_TEST_RECIPIENT.
  */
 function notificationWorkerV172() {
  const lock=LockService.getScriptLock();
@@ -12,17 +12,22 @@ function notificationWorkerV172() {
   };
   if(!/^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/ambulance-notification-v172$/.test(cfg.url||'')||!cfg.key||!cfg.secret||cfg.secret.length<32||!cfg.sender)throw Error('Notification worker not configured');
   const effective=String(Session.getEffectiveUser().getEmail()||'').toLowerCase();
-  const live=p.getProperty('NOTIFY_ENABLE_SEND')==='true';
+  const requestedMode=p.getProperty('NOTIFY_SEND_MODE')||'';
+  const live=p.getProperty('NOTIFY_ENABLE_SEND')==='true'&&['test','automatic'].includes(requestedMode);
+  const target=String(p.getProperty('NOTIFY_TEST_RECIPIENT')||'').trim().toLowerCase();
+  if(live&&requestedMode==='test'&&!target)throw Error('Test recipient is not configured');
+  if(live&&requestedMode==='automatic'&&Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd')<'2027-01-01')throw Error('Automatic sending not permitted before start date');
   if(live&&effective!==cfg.sender.toLowerCase())throw Error('Trigger owner does not match approved sender');
   const ask=(action,params)=>{
    const res=UrlFetchApp.fetch(cfg.url,{method:'post',contentType:'application/json',headers:{apikey:cfg.key,'x-notification-worker':cfg.secret},payload:JSON.stringify({action,...params}),muteHttpExceptions:true});
    const out=JSON.parse(res.getContentText());if(res.getResponseCode()!==200||out.status!=='success')throw Error('Notification API rejected request');return out;
   };
-  const capacity=live?Math.min(10,Math.max(0,MailApp.getRemainingDailyQuota())):0;
-  const result=ask('worker_plan',{dryRun:!live,sender:effective,capacity});
+  const capacity=live?Math.min(requestedMode==='test'?1:10,Math.max(0,MailApp.getRemainingDailyQuota())):0;
+  const result=ask('worker_plan',{dryRun:!live,sender:effective,capacity,sendMode:requestedMode});
   if(!live||result.mode!=='live'){console.log(JSON.stringify({mode:'dry_run',planned:result.planned||0}));return}
   // Server returns only uniquely claimed authorized jobs. Never retry a claimed job automatically.
-  if(!Array.isArray(result.jobs)||result.jobs.length>capacity)throw Error('Invalid job response');
+  if(result.sendMode!==requestedMode||!Array.isArray(result.jobs)||result.jobs.length>capacity)throw Error('Invalid job response');
+  if(requestedMode==='test'&&result.jobs.some(j=>j.kind!=='daily'||j.email!==target||!j.subject.startsWith('[TEST] ')))throw Error('Test scope mismatch');
   for(const j of result.jobs){
    let status='uncertain';
    try{

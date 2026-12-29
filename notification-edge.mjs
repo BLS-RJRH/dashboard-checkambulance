@@ -166,7 +166,7 @@ async function snapshotFromSources(inspections,repairs,pm,day){
 function renderMail(kind,date,alerts,notes=[],coverage=null){
  const esc=escapeHTML,daily=kind==='daily',when=dateLabel(date),yesterday=addDays(date,-1),header=daily?'สรุปแจ้งเตือนประจำวัน':'แจ้งเตือนเร่งด่วน';
  // Daily report covers yesterday's inspections; repair and PM entries are the current state.
- const problems=daily?alerts.filter(a=>a.category!=='inspection'||a.date===yesterday):alerts;
+ const problems=daily?dailyScope(alerts,date):alerts;
  const cover=daily?coverage:null,slots=cover?cover.cars.flatMap(c=>c.shifts.map(s=>({car:c.car,...s}))):[],missing=slots.filter(s=>!s.done);
  const missingByCar=cover?cover.cars.map(c=>({car:c.car,names:c.shifts.filter(s=>!s.done).map(s=>'เวร'+s.name)})).filter(c=>c.names.length):[];
  const count=s=>problems.filter(a=>a.severity===s).length;
@@ -199,9 +199,25 @@ function renderMail(kind,date,alerts,notes=[],coverage=null){
   ...(notes.length?['','ข้อมูลที่ระบบข้ามไป ('+notes.length+')',...shown.map(n=>'- '+n.text),...(moreNotes?[moreNotes]:[])]:[]),'',note,link].join('\n');
  return {subject,html,body};
 }
+const bangkokHour=now=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',hourCycle:'h23'}).format(now));
+const dailyScope=(alerts,date)=>alerts.filter(a=>a.category!=='inspection'||a.date===addDays(date,-1));
+async function makePreview(config,s,now,index){
+ requireOk(s.date===bangkokDate(now),'SOURCE_STALE',502);
+ const selected=index===undefined||index===null?null:config.recipients[index];
+ requireOk(index===undefined||index===null||(Number.isInteger(index)&&!!selected),'INVALID_INPUT');
+ const scopeCategories=selected?selected.categories:categories;
+ const scope=s.alerts.filter(a=>scopeCategories.includes(a.category)),notes=s.notes.filter(n=>scopeCategories.includes(n.category));
+ const daily=dailyScope(scope,s.date),closed=bangkokHour(now)>=DAY_START;
+ const jobs=await planJobs(config,s,now);
+ return {date:s.date,reportDate:addDays(s.date,-1),dailyClosed:closed,dailyEligible:closed&&bangkokHour(now)>=Math.max(DAY_START,config.dailyHour),
+  previewCategories:scopeCategories,previewRecipient:selected?index:null,counts:Object.fromEntries(severities.map(x=>[x,daily.filter(a=>a.severity===x).length])),
+  urgentCandidates:new Set(scope.filter(a=>a.severity==='urgent').map(a=>a.id)).size,
+  planned:jobs.length,plannedDaily:jobs.filter(j=>j.kind==='daily').length,plannedUrgent:jobs.filter(j=>j.kind==='urgent').length,
+  report:renderMail('daily',s.date,scope,notes,scopeCategories.includes('inspection')?s.coverage:null)};
+}
 async function planJobs(settings,snapshot,now){
  requireOk(snapshot.complete===true&&snapshot.date===bangkokDate(now),'SOURCE_INCOMPLETE',502);
- const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',hourCycle:'h23'}).format(now));
+ const h=bangkokHour(now);
  const output=[];
  for(const r of settings.recipients.filter(x=>x.enabled)){
   const scope=snapshot.alerts.filter(x=>r.categories.includes(x.category)),notes=(snapshot.notes||[]).filter(x=>r.categories.includes(x.category));
@@ -253,7 +269,12 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
  }
  async function settings(){const rows=await rest('/rest/v1/notification_v172_settings?id=eq.1&select=revision,settings');requireOk(rows.length===1,'SETTINGS_NOT_READY',503);return {revision:rows[0].revision,settings:validateSettings(rows[0].settings)}}
  async function history(){return await rest('/rest/v1/notification_v172_delivery?select=kind,status,created_at,finished_at&order=created_at.desc&limit=50')}
- const live=()=>env('NOTIFY_ENABLE_SEND')==='true';
+ // Both flags must be explicitly configured. Automatic sending cannot start before 1 Jan 2027 Bangkok.
+ const deliveryMode=()=>{if(env('NOTIFY_ENABLE_SEND')!=='true')return 'dry_run';
+  const mode=env('NOTIFY_SEND_MODE');
+  return mode==='test'&&emailOK(env('NOTIFY_TEST_RECIPIENT'))?'test':
+   mode==='automatic'&&bangkokDate(clock())>='2027-01-01'?'automatic':'dry_run'};
+ const live=()=>deliveryMode()!=='dry_run';
  async function workerAuth(req){const key=req.headers.get('x-notification-worker')||'',expected=env('NOTIFY_WORKER_SECRET'); requireOk(expected&&expected.length>=32&&key.length<=256&&await digest(key)===await digest(expected),'UNAUTHORIZED',401)}
  return async req=>{
    const origin=req.headers.get('origin')||'', allowed=origin==='https://bls-rjrh.github.io'||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -271,19 +292,27 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
        const rows=await rest('/rest/v1/notification_v172_delivery?dedupe_key=eq.'+d.key+'&claim_id=eq.'+d.claim+'&status=eq.claimed',{method:'PATCH',body:{status:d.status,finished_at:iso()},prefer:'return=representation'});
        requireOk(rows.length===1,'CLAIM_NOT_FOUND',409);return reply({status:'success'});
       }
-      const config=await settings(),s=await snapshot(),jobs=await planJobs(config.settings,s,clock());
-      if(!live()||d.dryRun!==false)return reply({status:'success',mode:'dry_run',planned:jobs.length,jobs:[]});
+      const config=await settings(),s=await snapshot();let jobs=await planJobs(config.settings,s,clock());
+      const sendMode=deliveryMode();
+      if(sendMode==='dry_run'||d.dryRun!==false)return reply({status:'success',mode:'dry_run',planned:jobs.length,jobs:[]});
+      requireOk(d.sendMode===sendMode,'SEND_MODE_MISMATCH',403);
       requireOk(emailOK(env('NOTIFY_SENDER'))&&d.sender===env('NOTIFY_SENDER'),'SENDER_MISMATCH',403);
       const capacity=Number(d.capacity);requireOk(Number.isInteger(capacity)&&capacity>=0&&capacity<=30);
+      // A one-off test has a distinct stable key and can never send urgent jobs or any other recipient.
+      if(sendMode==='test'){
+       const target=env('NOTIFY_TEST_RECIPIENT').trim().toLowerCase();
+       jobs=jobs.filter(j=>j.kind==='daily'&&j.email===target).slice(0,1);
+       if(jobs.length)jobs=[{...jobs[0],key:await digest('one-off-test|'+target),subject:'[TEST] '+jobs[0].subject}];
+      }
       const claimed=[];
       for(const j of jobs){if(claimed.length>=capacity)break;
        const claim=crypto.randomUUID(),rows=await rest('/rest/v1/notification_v172_delivery?on_conflict=dedupe_key',{method:'POST',body:{dedupe_key:j.key,claim_id:claim,recipient:j.email,kind:j.kind,status:'claimed'},prefer:'resolution=ignore-duplicates,return=representation'});
        if(rows.length===1)claimed.push({...j,claim});
       }
-      return reply({status:'success',mode:'live',jobs:claimed});
+      return reply({status:'success',mode:'live',sendMode,jobs:claimed});
     }
     const p=await identity(req);
-    if(d.action==='get')return reply({status:'success',...await settings(),history:await history(),live:live()});
+    if(d.action==='get')return reply({status:'success',...await settings(),history:await history(),live:live(),sendMode:deliveryMode()});
     if(d.action==='save'){
       requireOk(Number.isSafeInteger(d.revision)&&d.revision>=0);
       const config=validateSettings(d.settings);
@@ -292,9 +321,7 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
     }
     if(d.action==='preview'){
       const config=validateSettings(d.settings),s=await snapshot();
-      const jobs=await planJobs(config,s,clock());
-      const sample=renderMail('daily',s.date,s.alerts,s.notes,s.coverage);
-      return reply({status:'success',mode:'dry_run',date:s.date,counts:Object.fromEntries(severities.map(x=>[x,s.alerts.filter(a=>a.severity===x).length])),planned:jobs.length,report:sample,history:await history()});
+      return reply({status:'success',mode:'dry_run',...await makePreview(config,s,clock(),d.previewRecipient),history:await history()});
     }
     throw new Fault('UNKNOWN_ACTION');
    }catch(e){return reply({status:'error',code:e instanceof Fault?e.code:'REQUEST_FAILED'},e instanceof Fault?e.status:400)}

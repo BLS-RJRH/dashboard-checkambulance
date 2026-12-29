@@ -6,7 +6,7 @@
 
 | รายการ | ค่า |
 |---|---|
-| ผู้ถือไม้ตอนนี้ | **GPT** — เตรียม Notification และทดสอบจำลอง (ยังไม่แก้ระบบจริง) |
+| ผู้ถือไม้ตอนนี้ | **ว่าง** (ใครเริ่มก่อนให้ลงชื่อตรงนี้) |
 | ผู้ส่งไม้ล่าสุด | GPT |
 | อัปเดตเมื่อ | 30 ธ.ค. 2569 |
 | branch กลาง | `work/notification-v172` |
@@ -44,6 +44,17 @@
 - [x] ชุดทดสอบ 26/26 ผ่านกับข้อมูลจำลอง (เดิม 8, ใหม่ 18)
   - Claude รันใน Microsoft Edge ผ่านตัวรันชั่วคราว; GPT รันซ้ำบน Node v24.24.0 ผ่าน 26/26 (ข้อมูลจำลองเท่านั้น)
 
+## รอบพัฒนา GPT — เตรียม Notification (30 ธ.ค. 2569)
+
+- รับไม้จาก `ff33e7c` ด้วย commit `7a1e913`.
+- N1: แก้ preview ให้เลือกตัวอย่างทุกหมวดหรือรายผู้รับตามหมวดที่ตั้งไว้, แสดงวันตรวจ 07:00–06:59, วันยังไม่ปิดก่อน 07:00, เวลา eligible, จำนวนรายการในรายงานรายวันตรงกับเนื้อหา, แยก urgent candidates และจำนวนงานทุกผู้รับก่อน dedupe. ปรับหน้า settings พร้อม fallback เมื่อ backend ยังเก่า
+- N2: เพิ่ม gate `NOTIFY_SEND_MODE` ทั้ง Edge/Worker: `test` จำกัดหนึ่ง daily job ให้ผู้รับที่ระบุใน Secret/Script Properties `NOTIFY_TEST_RECIPIENT` และใช้ dedupe key เฉพาะ one-off; `automatic` ต้องไม่ก่อน 1 ม.ค. 2570 (Bangkok); ต้องตั้ง `NOTIFY_ENABLE_SEND=true` และ mode ตรงกันทั้งสองฝั่งหลังอนุมัติ. ไม่ตั้งค่า/ส่งจริงในรอบนี้
+- เพิ่ม `notification-edge-qa-candidate.mjs` (ล็อก live=false) สำหรับ QA รอบใหม่; เก็บ `notification-edge-qa-deployed.mjs` เดิมไว้เป็น snapshot ที่ระบุว่า deploy แล้ว ไม่ deploy candidate จนกว่าเจ้าของอนุมัติ
+- เพิ่ม `NotificationDuplicateDraftV172.gs` ร่าง helper สำหรับ Date ที่ตัดวัน 07:00 โดยไม่แก้ `formatDateOnly` เดิม; **ยังไม่ใช่ patch ของ Apps Script ที่ใช้งานจริง** เพราะยังไม่ได้อ่าน source checkDuplicate จริง ต้องตรวจ getValues/record schema และการ query ข้ามชีตเดือน/ปี (รวมช่วง 00:00–06:59 วันที่ 1) กับการ lock ตรวจและเขียนก่อนติดตั้ง
+- Node v24.24.0: `node --test notification-integration-tests.mjs notification-fixes-tests.mjs notification-worker-tests.mjs` ผ่าน 36/36, fail 0. เพิ่ม 10 tests (preview scope/06:59–07:00, QA lock, mode mismatch/one-off dedupe/date gate, worker mock sender/quota/uncertain, duplicate helper). ทุก MailApp และ fetch เป็น mock, 0 อีเมลจริง
+- วิธี reconcile delivery: ไม่ลบ claim หรือ retry อัตโนมัติ; ถ้า claimed/uncertain ให้ผู้ดูแลตรวจ sent mail และ Apps Script execution/เวลารายการอย่างเป็นส่วนตัวก่อน; หากผลไม่ชัดคงสถานะไว้ หากต้องแก้สถานะ/อนุมัติการส่งใหม่ต้องขอเจ้าของและมี audit. ห้ามใส่ข้อมูลผู้รับหรือคีย์ลง GitHub
+- GitHub API write 403 จึงใช้หน้าเว็บ GitHub ที่เจ้าของล็อกอินไว้เพื่อ commit ไปยัง branch กลางเท่านั้น. ไม่แก้ main, Supabase หรือ Apps Script จริง; ไม่เปลี่ยนสิทธิ์; ไม่มี trigger ใหม่
+
 ## ยังไม่ได้ทดสอบ
 
 - หน้าตั้งค่าแจ้งเตือนด้วยบัญชี Super Admin จริง
@@ -53,17 +64,17 @@
 
 ## ขั้นต่อไป (ทำตามลำดับ)
 
-1. **แก้ระบบกันกรอกซ้ำของเวรดึก** ใน Apps Script "เช็ครถ"
+1. **ตรวจ source และขออนุมัติแก้ระบบกันกรอกซ้ำของเวรดึก** ใน Apps Script "เช็ครถ" (ร่าง helper ผ่าน mock แล้ว)
    - `checkDuplicate()` เทียบวันด้วย `formatDateOnly()` ซึ่งตัดวันตอนเที่ยงคืน
    - ตัวอย่าง: เวรดึกของวันที่ 28 กรอก 01:00 ของวันที่ 29 แล้วเวรดึกของวันที่ 29 กรอก 23:30 จะถูกปฏิเสธว่าซ้ำ
    - แนวทาง: ลบ 7 ชั่วโมงจากทั้งเวลาปัจจุบันและเวลาในแถว เฉพาะใน `checkDuplicate()` ห้ามแก้ `formatDateOnly()` เพราะ `queryMonth_()` ใช้ร่วมกัน
    - ให้เจ้าของงานดูโค้ดและอนุมัติก่อนติดตั้ง เพราะเป็นระบบที่ใช้งานอยู่
-2. **ตรวจรายงานจริงของเมื่อวาน** เจ้าของงานล็อกอิน Super Admin แล้วกด "สร้างตัวอย่างจากข้อมูลล่าสุด"
+2. **ขออนุมัติ QA รอบใหม่และตรวจรายงานจริงของเมื่อวาน**: deploy เฉพาะ QA candidate ที่ hard-locked ปิดส่ง หลังอนุมัติ; ขออนุมัติ PR เฉพาะหน้า settings (ไม่ merge branch ทั้งก้อน) หรือทดสอบแยกโดยไม่ deploy main; เจ้าของงานล็อกอิน Super Admin แล้วกด "สร้างตัวอย่างจากข้อมูลล่าสุด". ทดสอบก่อน/หลัง 07:00, ผู้รับแต่ละหมวด, save/reload โดยใช้ค่าที่เจ้าของอนุมัติ, dry-run 0 claim/0 email
 3. **ทดลองส่งจริง 1 ฉบับ** ถึงเจ้าของงานคนเดียว หลังได้รับอนุมัติแยกต่างหาก และตรวจข้อ N1–N2 ในผลรีวิวด้านล่างก่อน
    - Deploy `notification-edge.mjs` (ตัวที่ใช้สวิตช์) แทนตัวที่ล็อก
-   - ตั้ง `NOTIFY_SENDER` และ `NOTIFY_ENABLE_SEND` บน Supabase
+   - ตั้ง `NOTIFY_SENDER`, `NOTIFY_SEND_MODE=test`, `NOTIFY_TEST_RECIPIENT` (ผู้รับที่เจ้าของยืนยัน) และ `NOTIFY_ENABLE_SEND` บน Supabase และ Script Properties (เฉพาะหลังอนุมัติ). ให้ recipient นั้นมี daily enabled และถึงเวลาส่งแล้ว; ไม่ติดตั้ง trigger; รัน worker ครั้งเดียว ตรวจผล/claim แล้วปิดสวิตช์ทั้งสองฝั่ง. หาก uncertain ไม่ retry
    - ใช้ `NotificationWorkerV172.gs` ในโปรเจกต์ Apps Script ของผู้ส่ง ตัวที่ติดตั้งอยู่ตอนนี้เป็นแบบ Dry Run และไม่มีคำสั่งส่ง
-4. **เปิดส่งอัตโนมัติ** ไม่ก่อน 1 ม.ค. 2570 และต้องได้รับอนุมัติแยกต่างหาก ใส่ผู้รับจริงและตั้ง trigger ทุก 15 นาที รายวันส่งตั้งแต่ 08:00 (โค้ดไม่ยอมส่งก่อน 07:00)
+4. **เปิดส่งอัตโนมัติ** ไม่ก่อน 1 ม.ค. 2570 และต้องได้รับอนุมัติแยกต่างหาก ตั้ง `NOTIFY_SEND_MODE=automatic` ทั้งสองฝั่ง ใส่ผู้รับจริงและตั้ง trigger ทุก 15 นาที รายวันส่งตั้งแต่ 08:00 (โค้ดไม่ยอมส่งก่อน 07:00)
 5. **แก้ E1–E3 และทดสอบ Excel แบบใหม่** (`export.js`, `dashboard-app.js`) ก่อนนำขึ้นเว็บผ่าน Pull Request ที่เจ้าของอนุมัติ
 6. ภายหลัง: ให้ปฏิทินบน Dashboard นับวันแบบ 07:00 ตาม DASHBOARD-07H-DESIGN.md; QA V1.7.4 ด้วยบัญชีจริงตาม V174-LIVE-QA.md (ยังไม่ครบ)
 
@@ -78,7 +89,10 @@
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `notification-edge.mjs` | ตัวแจ้งเตือน เปิดส่งได้ด้วยสวิตช์ (ค่าเริ่มต้นปิด) ยังไม่ได้ deploy |
-| `notification-edge-qa-deployed.mjs` | ตัวที่รันอยู่บน Supabase ล็อกปิดส่ง |
+| `notification-edge-qa-deployed.mjs` | snapshot ของตัวที่รันอยู่บน Supabase ตาม handoff เดิม ล็อกปิดส่ง |
+| `notification-edge-qa-candidate.mjs` | QA รอบใหม่ (ยังไม่ deploy), ล็อกปิดส่งและ preview ใหม่ |
+| `NotificationDuplicateDraftV172.gs` | ร่าง helper 07:00 ยังไม่ได้ติดตั้ง |
+| `notification-worker-tests.mjs` | ทดสอบ worker และ helper ด้วย mock |
 | `notification-integration-tests.mjs` | ชุดทดสอบเดิม 8 ข้อ |
 | `notification-fixes-tests.mjs` | ชุดทดสอบใหม่ 18 ข้อ |
 | `export.js`, `dashboard-app.js` | Excel รายเดือน พร้อมชีต "สรุปการตรวจ" และ "เวรที่ขาด" |
@@ -106,3 +120,4 @@
 |---|---|---|
 | 30 ธ.ค. 2569 | Claude | สร้างไฟล์นี้ นำโค้ดล่าสุดขึ้น branch กลาง ขั้นต่อไปคือข้อ 1 |
 | 30 ธ.ค. 2569 | GPT | รีวิว source, ทดสอบ mock 26/26, ย้ายเอกสาร 2 ไฟล์, ระบุ E1–E3/N1–N2; วางไม้ ให้คนถัดไปเริ่มจากข้อ 1 (ร่างและขออนุมัติ) |
+| 30 ธ.ค. 2569 | GPT | เตรียม preview ใหม่, เพิ่ม test/automatic gate, worker และร่างกันซ้ำ; mock 36/36. วางไม้รออนุมัติตรวจ source/ติดตั้ง Apps Script และ deploy QA แบบปิดส่ง |
