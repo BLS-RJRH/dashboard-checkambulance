@@ -6,7 +6,7 @@
 
 | รายการ | ค่า |
 |---|---|
-| ผู้ถือไม้ตอนนี้ | **GPT** — Deploy QA และทดสอบ Dry Run เท่านั้น (เจ้าของอนุมัติแล้ว) |
+| ผู้ถือไม้ตอนนี้ | **ว่าง** (ใครเริ่มก่อนให้ลงชื่อตรงนี้) |
 | ผู้ส่งไม้ล่าสุด | GPT |
 | อัปเดตเมื่อ | 30 ธ.ค. 2569 |
 | branch กลาง | `work/notification-v172` |
@@ -36,9 +36,9 @@
 ## ทำเสร็จแล้ว
 
 - [x] Deploy Edge Function `ambulance-notification-v172` บน Supabase
-  - ตรงกับไฟล์ `notification-edge-qa-deployed.mjs` ใน branch นี้
+  - รุ่นล่าสุดตรงกับ `notification-edge-qa-candidate.mjs` จาก commit `9204f7289600df84f1868ee115d01ec2c135ded7` (Deploy 30 ธ.ค. 2569 เวลา 00:35 น. Bangkok); ไฟล์ `notification-edge-qa-deployed.mjs` เดิมเก็บเป็น snapshot ก่อนหน้า
   - **ล็อกปิดส่งในโค้ด** (`live=()=>false`) และยังไม่ได้ตั้งค่า `NOTIFY_ENABLE_SEND`
-  - เรียกโดยไม่มีสิทธิ์ได้ 401, Dry Run กับข้อมูลจริงได้ HTTP 200, ส่ง 0 ฉบับ (29 ธ.ค. 2569 23:44)
+  - เรียกโดยไม่มีสิทธิ์ได้ 401, Dry Run กับข้อมูลจริงได้ HTTP 200, ส่ง 0 ฉบับ (ล่าสุด 30 ธ.ค. 2569; ดูผลด้านล่าง)
 - [x] หน้า `notification-settings.html` และ `.mjs` อยู่ใน `main` แล้ว (commit `710c137`) คนที่ไม่ได้ล็อกอินเข้าไม่ได้
 - [x] อีเมลแบบ Dashboard: บอกชื่ออุปกรณ์ที่ผิดปกติ, ตาราง 3 คัน × 3 เวรของเมื่อวาน, ข้ามแถวที่ข้อมูลผิดพร้อมแจ้ง
 - [x] ชุดทดสอบ 26/26 ผ่านกับข้อมูลจำลอง (เดิม 8, ใหม่ 18)
@@ -55,10 +55,19 @@
 - วิธี reconcile delivery: ไม่ลบ claim หรือ retry อัตโนมัติ; ถ้า claimed/uncertain ให้ผู้ดูแลตรวจ sent mail และ Apps Script execution/เวลารายการอย่างเป็นส่วนตัวก่อน; หากผลไม่ชัดคงสถานะไว้ หากต้องแก้สถานะ/อนุมัติการส่งใหม่ต้องขอเจ้าของและมี audit. ห้ามใส่ข้อมูลผู้รับหรือคีย์ลง GitHub
 - GitHub API write 403 จึงใช้หน้าเว็บ GitHub ที่เจ้าของล็อกอินไว้เพื่อ commit ไปยัง branch กลางเท่านั้น. ไม่แก้ main, Supabase หรือ Apps Script จริง; ไม่เปลี่ยนสิทธิ์; ไม่มี trigger ใหม่
 
+## ผล Deploy และ Dry Run จริง — 30 ธ.ค. 2569
+
+- เจ้าของอนุมัติเฉพาะ deploy QA บน Supabase และทดสอบข้อมูลจริง Dry Run ไม่อนุมัติส่งอีเมลจริง/เปิดอัตโนมัติ/แก้ Apps Script/merge main
+- รับไม้จาก head `9204f72` ใน commit `00cebde`. Deploy เฉพาะ Edge Function `ambulance-notification-v172` ในโครงการ RJRH-Ambulance-Management. ใช้ candidate จาก commit `9204f7289600df84f1868ee115d01ec2c135ded7`, blob `7965a89eaf93506138dcfecf8c2e963427369cac`. ตรวจข้อความใน editor ตรงกับ candidate ทั้งไฟล์ก่อน deploy; `live=()=>false` ไม่เปลี่ยน verify_jwt, secrets หรือสิทธิ์
+- Supabase connector ไม่มี permission; ใช้ dashboard ที่เจ้าของล็อกอินแล้ว. Deploy สำเร็จ 00:35 น. Bangkok; Overview ยืนยัน Last deployed a few seconds ago. โค้ดก่อนหน้าล็อกส่งเช่นกัน เก็บ snapshot เดิมใน repo
+- ทดสอบ `qa_probe` โดยไม่มี auth: HTTP 401 UNAUTHORIZED; ใช้ secret key preset ภายใน Supabase Test (ไม่บันทึกค่า) พร้อม simulate=true: HTTP 200, status=success, mode=dry_run, date=2026-12-30, live=false, deliveryClaimed=0, recipientCount=0, planned=0, simulation daily=0, urgent=0, htmlCharacters=0. counts urgent/warn/info 0 และ alert sources inspection/repair/pm 0 (เป็นจำนวน alert ไม่ใช่จำนวนแถวต้นทางหรือความครบถ้วน). เวลาทดสอบก่อน 07:00 ยังไม่ถึงช่วงรายวัน จึงยังไม่ได้พิสูจน์ HTML รายงานจริง
+- independent verification ผ่าน SQL Editor แบบ SELECT COUNT เท่านั้น: notification_v172_delivery ทั้งหมด=0, status sent=0, configured recipients=0. **ไม่ส่งอีเมลจริง ไม่สร้าง claim**; ไม่เปลี่ยน settings/schema/secrets/Apps Script/main หรือ trigger
+- ขั้นถัดไป: ให้เจ้าของล็อกอิน Super Admin ที่หน้า notification-settings แล้วกด preview ข้อมูลจริง (ยังไม่ save ผู้รับโดยไม่มีอนุมัติ). หน้า settings บน main ยังเป็นรุ่นเดิม; ต้องขออนุมัติ PR เฉพาะ settings candidate ก่อนทดสอบทุกฟีเจอร์ใหม่บนเว็บ. ทดสอบหลัง 07:00/08:00, ตรวจตาราง 9 เวรและเนื้อหา; ตรวจ source Apps Script กันกรอกซ้ำก่อนขออนุมัติติดตั้ง. การส่งจริง 1 ฉบับต้องได้รับอนุมัติแยกต่างหาก
+
 ## ยังไม่ได้ทดสอบ
 
 - หน้าตั้งค่าแจ้งเตือนด้วยบัญชี Super Admin จริง
-- เนื้อหารายงานจากข้อมูลจริง (Dry Run บอกแค่ว่าอ่านข้อมูลได้)
+- เนื้อหารายงานจากข้อมูลจริงและความครบถ้วน 9 เวร (qa_probe จริงผ่าน HTTP 200 แต่ก่อน 07:00 ยังไม่มี daily job)
 - ปุ่ม Export Excel แบบใหม่ใน `dashboard-app.js` บนเว็บจริง ส่วนไฟล์ที่ `export.js` สร้างเปิดใน Excel ได้
 - การส่งอีเมลจริง
 
@@ -69,7 +78,7 @@
    - ตัวอย่าง: เวรดึกของวันที่ 28 กรอก 01:00 ของวันที่ 29 แล้วเวรดึกของวันที่ 29 กรอก 23:30 จะถูกปฏิเสธว่าซ้ำ
    - แนวทาง: ลบ 7 ชั่วโมงจากทั้งเวลาปัจจุบันและเวลาในแถว เฉพาะใน `checkDuplicate()` ห้ามแก้ `formatDateOnly()` เพราะ `queryMonth_()` ใช้ร่วมกัน
    - ให้เจ้าของงานดูโค้ดและอนุมัติก่อนติดตั้ง เพราะเป็นระบบที่ใช้งานอยู่
-2. **ขออนุมัติ QA รอบใหม่และตรวจรายงานจริงของเมื่อวาน**: deploy เฉพาะ QA candidate ที่ hard-locked ปิดส่ง หลังอนุมัติ; ขออนุมัติ PR เฉพาะหน้า settings (ไม่ merge branch ทั้งก้อน) หรือทดสอบแยกโดยไม่ deploy main; เจ้าของงานล็อกอิน Super Admin แล้วกด "สร้างตัวอย่างจากข้อมูลล่าสุด". ทดสอบก่อน/หลัง 07:00, ผู้รับแต่ละหมวด, save/reload โดยใช้ค่าที่เจ้าของอนุมัติ, dry-run 0 claim/0 email
+2. **ตรวจรายงานจริงของเมื่อวาน**: QA candidate hard-locked ปิดส่ง deploy แล้วและ qa_probe HTTP 200; ขออนุมัติ PR เฉพาะหน้า settings (ไม่ merge branch ทั้งก้อน) หรือทดสอบแยกโดยไม่ deploy main; เจ้าของงานล็อกอิน Super Admin แล้วกด "สร้างตัวอย่างจากข้อมูลล่าสุด". ทดสอบก่อน/หลัง 07:00, ผู้รับแต่ละหมวด, save/reload โดยใช้ค่าที่เจ้าของอนุมัติ, dry-run 0 claim/0 email
 3. **ทดลองส่งจริง 1 ฉบับ** ถึงเจ้าของงานคนเดียว หลังได้รับอนุมัติแยกต่างหาก และตรวจข้อ N1–N2 ในผลรีวิวด้านล่างก่อน
    - Deploy `notification-edge.mjs` (ตัวที่ใช้สวิตช์) แทนตัวที่ล็อก
    - ตั้ง `NOTIFY_SENDER`, `NOTIFY_SEND_MODE=test`, `NOTIFY_TEST_RECIPIENT` (ผู้รับที่เจ้าของยืนยัน) และ `NOTIFY_ENABLE_SEND` บน Supabase และ Script Properties (เฉพาะหลังอนุมัติ). ให้ recipient นั้นมี daily enabled และถึงเวลาส่งแล้ว; ไม่ติดตั้ง trigger; รัน worker ครั้งเดียว ตรวจผล/claim แล้วปิดสวิตช์ทั้งสองฝั่ง. หาก uncertain ไม่ retry
@@ -89,8 +98,8 @@
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `notification-edge.mjs` | ตัวแจ้งเตือน เปิดส่งได้ด้วยสวิตช์ (ค่าเริ่มต้นปิด) ยังไม่ได้ deploy |
-| `notification-edge-qa-deployed.mjs` | snapshot ของตัวที่รันอยู่บน Supabase ตาม handoff เดิม ล็อกปิดส่ง |
-| `notification-edge-qa-candidate.mjs` | QA รอบใหม่ (ยังไม่ deploy), ล็อกปิดส่งและ preview ใหม่ |
+| `notification-edge-qa-deployed.mjs` | snapshot ของตัวที่รันก่อน deployment 30 ธ.ค. ล็อกปิดส่ง ใช้ rollback เมื่อได้รับอนุมัติ |
+| `notification-edge-qa-candidate.mjs` | QA รอบใหม่ที่ deploy แล้ว 30 ธ.ค. 00:35, ล็อกปิดส่งและ preview ใหม่ |
 | `NotificationDuplicateDraftV172.gs` | ร่าง helper 07:00 ยังไม่ได้ติดตั้ง |
 | `notification-worker-tests.mjs` | ทดสอบ worker และ helper ด้วย mock |
 | `notification-integration-tests.mjs` | ชุดทดสอบเดิม 8 ข้อ |
@@ -98,7 +107,7 @@
 | `export.js`, `dashboard-app.js` | Excel รายเดือน พร้อมชีต "สรุปการตรวจ" และ "เวรที่ขาด" |
 | `NotificationWorkerV172.gs` | ตัวส่งอีเมลฝั่ง Google |
 
-วิธีย้อนกลับ Edge Function: ใช้ `notification-edge-qa-deployed.mjs` จาก commit `5372bb0`
+วิธีย้อนกลับ Edge Function: ขออนุมัติก่อนใช้ `notification-edge-qa-deployed.mjs` จาก commit `9204f72` (ก่อน deploy รอบนี้) หากจำเป็น; rollback เก่ากว่านั้นอยู่ใน commit `5372bb0`
 
 ## ผลรีวิว GPT — 30 ธ.ค. 2569
 
@@ -121,3 +130,4 @@
 | 30 ธ.ค. 2569 | Claude | สร้างไฟล์นี้ นำโค้ดล่าสุดขึ้น branch กลาง ขั้นต่อไปคือข้อ 1 |
 | 30 ธ.ค. 2569 | GPT | รีวิว source, ทดสอบ mock 26/26, ย้ายเอกสาร 2 ไฟล์, ระบุ E1–E3/N1–N2; วางไม้ ให้คนถัดไปเริ่มจากข้อ 1 (ร่างและขออนุมัติ) |
 | 30 ธ.ค. 2569 | GPT | เตรียม preview ใหม่, เพิ่ม test/automatic gate, worker และร่างกันซ้ำ; mock 36/36. วางไม้รออนุมัติตรวจ source/ติดตั้ง Apps Script และ deploy QA แบบปิดส่ง |
+| 30 ธ.ค. 2569 | GPT | Deploy QA hard-locked สำเร็จ 00:35, HTTP 401/200, ตรวจ delivery/sent/recipients = 0/0/0. วางไม้; ต่อด้วย Super Admin preview จริงและตรวจ Apps Script ก่อนขออนุมัติส่งจริง |
