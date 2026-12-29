@@ -98,9 +98,33 @@ test('explicit one-off test is locked to one daily recipient and cannot send twi
  assert.equal(w.body.sendMode,'test');assert.equal(w.body.jobs.length,1);assert.equal(w.body.jobs[0].email,'alpha@example.invalid');assert.equal(w.body.jobs[0].kind,'daily');assert(w.body.jobs[0].subject.startsWith('[TEST] '));
  assert.equal((await m.invoke('worker_plan',{dryRun:false,sender,capacity:30,sendMode:'test'},h)).body.jobs.length,0);assert.equal(m.claims.length,1);
 });
-test('automatic mode before Jan 1 and unconfigured mode are fail closed',async()=>{
+test('automatic mode before approved start and unconfigured mode are fail closed',async()=>{
  for(const options of [{live:true,sendMode:'automatic'},{live:true},{live:true,sendMode:'test'}]){
   const m=mock(options),w=await m.invoke('worker_plan',{dryRun:false,sender,capacity:30,sendMode:options.sendMode},{'x-notification-worker':key});
   assert.equal(w.body.mode,'dry_run');assert.equal(w.body.jobs.length,0);assert.equal(m.claims.length,0);
+ }
+});
+
+test('urgent test is synthetic, single approved target, independent of time and source, deduped',async()=>{
+ const m=mock({live:true,sendMode:'test_urgent',target:'alpha@example.invalid',now:new Date('2026-12-30T00:00:00+07:00'),badSource:true}),h={'x-notification-worker':key};
+ const param={dryRun:false,sender,capacity:30,sendMode:'test_urgent'};
+ assert.equal((await m.invoke('worker_plan',{...param,dryRun:true},h)).body.jobs.length,0);
+ assert.equal((await m.invoke('worker_plan',{...param,sendMode:'automatic'},h)).status,403);
+ assert.equal((await m.invoke('worker_plan',{...param,sender:'wrong@example.invalid'},h)).status,403);
+ const w=await m.invoke('worker_plan',param,h);assert.equal(w.status,200);assert.equal(w.body.jobs.length,1);const j=w.body.jobs[0];
+ assert.equal(j.email,'alpha@example.invalid');assert.equal(j.kind,'urgent');assert.match(j.subject,/^\[TEST\]/);assert.match(j.body,/ไม่ใช่เหตุการณ์จริง/);
+ assert.equal(m.calls.some(c=>c.action==='dashboard'),false);
+ assert.equal((await m.invoke('worker_plan',param,h)).body.jobs.length,0);
+ assert.equal(m.claims.length,1);
+ const wrong=mock({live:true,sendMode:'test_urgent',target:'beta@example.invalid'});
+ assert.equal((await wrong.invoke('worker_plan',param,h)).body.jobs.length,0);
+});
+test('automatic starts precisely at 07:00 Bangkok on Dec 31, daily not before 08:00',async()=>{
+ for(const [t,live,daily] of [['2026-12-31T06:59:59+07:00',false,false],['2026-12-31T07:00:00+07:00',true,false],['2026-12-31T08:00:00+07:00',true,true]]){
+  const m=mock({live:true,sendMode:'automatic',day:'2026-12-31',now:new Date(t)});
+  const w=await m.invoke('worker_plan',{dryRun:false,sender,capacity:30,sendMode:'automatic'},{'x-notification-worker':key});
+  assert.equal(w.status,200);assert.equal(w.body.mode,live?'live':'dry_run');
+  assert.equal(w.body.jobs.some(j=>j.kind==='daily'),daily);
+  assert.equal(w.body.jobs.some(j=>j.kind==='urgent'),live);
  }
 });

@@ -269,11 +269,11 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
  }
  async function settings(){const rows=await rest('/rest/v1/notification_v172_settings?id=eq.1&select=revision,settings');requireOk(rows.length===1,'SETTINGS_NOT_READY',503);return {revision:rows[0].revision,settings:validateSettings(rows[0].settings)}}
  async function history(){return await rest('/rest/v1/notification_v172_delivery?select=kind,status,created_at,finished_at&order=created_at.desc&limit=50')}
- // Both flags must be explicitly configured. Automatic sending cannot start before 1 Jan 2027 Bangkok.
+ // Both flags must be explicitly configured. Automatic sending cannot start before 31 Dec 2026 07:00 Bangkok.
  const deliveryMode=()=>{if(env('NOTIFY_ENABLE_SEND')!=='true')return 'dry_run';
   const mode=env('NOTIFY_SEND_MODE');
-  return mode==='test'&&emailOK(env('NOTIFY_TEST_RECIPIENT'))?'test':
-   mode==='automatic'&&bangkokDate(clock())>='2027-01-01'?'automatic':'dry_run'};
+  return ['test','test_urgent'].includes(mode)&&emailOK(env('NOTIFY_TEST_RECIPIENT'))?mode:
+   mode==='automatic'&&clock().getTime()>=Date.parse('2026-12-31T07:00:00+07:00')?'automatic':'dry_run'};
  const live=()=>deliveryMode()!=='dry_run';
  async function workerAuth(req){const key=req.headers.get('x-notification-worker')||'',expected=env('NOTIFY_WORKER_SECRET'); requireOk(expected&&expected.length>=32&&key.length<=256&&await digest(key)===await digest(expected),'UNAUTHORIZED',401)}
  return async req=>{
@@ -292,20 +292,33 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
        const rows=await rest('/rest/v1/notification_v172_delivery?dedupe_key=eq.'+d.key+'&claim_id=eq.'+d.claim+'&status=eq.claimed',{method:'PATCH',body:{status:d.status,finished_at:iso()},prefer:'return=representation'});
        requireOk(rows.length===1,'CLAIM_NOT_FOUND',409);return reply({status:'success'});
       }
-      const config=await settings(),s=await snapshot();let jobs=await planJobs(config.settings,s,clock());
-      const sendMode=deliveryMode();
+      const config=await settings(),sendMode=deliveryMode();
+      // A synthetic urgent test never reads or modifies actual ambulance records.
+      let jobs=[];
+      if(sendMode==='test_urgent'){
+       const target=env('NOTIFY_TEST_RECIPIENT').trim().toLowerCase();
+       if(config.settings.recipients.some(r=>r.email===target&&r.enabled&&r.urgent&&r.categories.includes('inspection'))){
+        const label='ข้อมูลจำลอง: อุปกรณ์ไม่พร้อมใช้งาน (ไม่ใช่เหตุการณ์จริง)';
+        jobs=[{key:await digest('one-off-urgent-test-20261230|'+target),email:target,kind:'urgent',
+          subject:'[TEST] [EMS] แจ้งเตือนเร่งด่วน · ทดสอบระบบ',
+          body:'ทดสอบระบบเท่านั้น — รถจำลอง 51: '+label+'\nไม่มีเหตุการณ์จริง ไม่ต้องดำเนินการ',
+          html:'<h2>ทดสอบระบบแจ้งเตือนเร่งด่วน [TEST]</h2><p>รถจำลอง 51: '+label+'</p><p><strong>ไม่มีเหตุการณ์จริง ไม่ต้องดำเนินการ</strong></p>'}];
+       }
+      } else {
+       const s=await snapshot();jobs=await planJobs(config.settings,s,clock());
+      }
       if(sendMode==='dry_run'||d.dryRun!==false)return reply({status:'success',mode:'dry_run',planned:jobs.length,jobs:[]});
       requireOk(d.sendMode===sendMode,'SEND_MODE_MISMATCH',403);
       requireOk(emailOK(env('NOTIFY_SENDER'))&&d.sender===env('NOTIFY_SENDER'),'SENDER_MISMATCH',403);
       const capacity=Number(d.capacity);requireOk(Number.isInteger(capacity)&&capacity>=0&&capacity<=30);
-      // A one-off test has a distinct stable key and can never send urgent jobs or any other recipient.
+      // One-off tests are isolated from production jobs and have stable dedupe keys.
       if(sendMode==='test'){
        const target=env('NOTIFY_TEST_RECIPIENT').trim().toLowerCase();
        jobs=jobs.filter(j=>j.kind==='daily'&&j.email===target).slice(0,1);
        if(jobs.length)jobs=[{...jobs[0],key:await digest('one-off-test|'+target),subject:'[TEST] '+jobs[0].subject}];
       }
-      const claimed=[];
-      for(const j of jobs){if(claimed.length>=capacity)break;
+      const claimed=[],limit=['test','test_urgent'].includes(sendMode)?Math.min(1,capacity):capacity;
+      for(const j of jobs){if(claimed.length>=limit)break;
        const claim=crypto.randomUUID(),rows=await rest('/rest/v1/notification_v172_delivery?on_conflict=dedupe_key',{method:'POST',body:{dedupe_key:j.key,claim_id:claim,recipient:j.email,kind:j.kind,status:'claimed'},prefer:'resolution=ignore-duplicates,return=representation'});
        if(rows.length===1)claimed.push({...j,claim});
       }
