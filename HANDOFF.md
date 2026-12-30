@@ -6,7 +6,7 @@
 
 | รายการ | ค่า |
 |---|---|
-| ผู้ถือไม้ตอนนี้ | **GPT** — Deploy Excel สิ้นเดือน (อนุมัติแล้ว) และ QA Remember me / Logout |
+| ผู้ถือไม้ตอนนี้ | **ว่าง** — Excel merge/deploy ผ่าน แต่ live download ยังเป็นรุ่นเก่า; รออนุมัติแก้ cache bust และล็อกอินทดสอบ Remember me |
 | ผู้ส่งไม้ล่าสุด | GPT |
 | อัปเดตเมื่อ | 30 ธ.ค. 2569 |
 | branch กลาง | `work/notification-v172` |
@@ -339,3 +339,13 @@
 ## GPT รับไม้ — Deploy Excel และ Session QA (30 ธ.ค. 2569)
 
 - เจ้าของงานอนุมัติขึ้นเว็บ Excel รุ่นใหม่แล้วและขอทดสอบ Remember me / Logout จริง; Admin/Staff และส่วนอื่นเจ้าของทดสอบเอง. ฐาน main `c9425b4`, branch กลาง `ae70d9d`. เปิด PR จาก main เฉพาะ export.js และ dashboard-app.js ไม่แก้ Supabase/Apps Script/notification/role/password.
+
+## GPT ส่งไม้ — Deploy Excel และ Session QA (30 ธ.ค. 2569)
+
+- เจ้าของอนุมัติ Excel ขึ้นเว็บ; ผู้ถือไม้รับที่ commit `e92e93b`. ตรวจ main `c9425b4` เทียบ branch กลาง `ae70d9d`: dashboard-app.js เหมือนกันอยู่แล้ว (ไม่ดึงเดือนถัดไป); จึงเปิด PR #6 จาก main เฉพาะ export.js (blob `a6c5c20614d187b20909ca4b9f745a3b32980478` ตรงกับรุ่นที่เจ้าของอนุมัติ). PR head `be85c9e`, merge commit `d054cac`. GitHub Pages Actions run `52668321266` build/deploy success. ไม่ merge branch กลางทั้งก้อน.
+- **ยังไม่ถือว่า Excel รุ่นใหม่ใช้งานจริงผ่าน**: กด Export Excel หลัง deployment ด้วย Super Admin session เดิม 2 รอบ เว็บแจ้งสำเร็จ แต่ไฟล์เปิดได้และมีเพียง 3 ชีตรถแบบเดิม (ไม่พบ 2 ชีตสรุป/เวรที่ขาด); คาดว่า cache ของ module URL เดิม แต่ยังไม่พิสูจน์สาเหตุ. ไม่แนบ/เผยแพร่ข้อมูลจาก workbook จริง. ขออนุมัติเจ้าของให้แก้ 1 บรรทัดใน index.html (version ของ dashboard-app.js) และ 1 บรรทัดใน dashboard-app.js (version ของ import export.js) เพื่อให้ใช้ cache-busted URL โดยไม่เปลี่ยน logic/สิทธิ์/notification. ยังไม่ได้รับคำตอบ ณ ขณะวางไม้; หากอนุมัติให้เปิด PR แยกจาก main ตรวจ diff เฉพาะ 2 บรรทัด แล้ว deploy และทดสอบ Excel จริงใหม่ (5 ชีต, นับเฉพาะวันที่จบแล้ว). หากไม่อนุมัติให้รอ cache หมดอายุและทดสอบใหม่. ห้ามแก้อื่น.
+- **Session QA จริง**: รีโหลด Super Admin tab เดิมยังใช้ได้; tab ใหม่แยกเป็น Viewer (สอดคล้องกับ session ไม่จดจำข้าม tab แต่ไม่ทราบค่า checkbox ตอนล็อกอินเดิม). Logout จาก Super Admin สำเร็จ ปุ่ม Export และเมนูส่วนตัวหาย, reload ยังคง Viewer, เปิดหน้า notification-settings.html คืน invalid_session. ไม่ทดสอบ revoke backend token โดยตรง. Remember me แบบเปิด: checkbox ติ๊กได้ แต่ secure login request ไม่ผ่านการตรวจ locator; ต้องให้เจ้าของล็อกอินผ่านหน้าเว็บจริงด้วยตนเอง (ไม่รับรหัสผ่านในแชท/ไม่รีเซ็ต). ทดสอบ reload + independent tab + logout ข้าม tab เมื่อมี session จริง. Mock tests 14/14 จากรอบก่อนยังมีผลสำหรับ source เดิม.
+- เจ้าของเลือกทดสอบ Admin/Staff และส่วนอื่นเอง. ไม่แตะ Supabase, Apps Script, notification, ผู้รับ, trigger, สิทธิ์ หรือรหัสผ่าน.
+- ถ้าต้อง rollback Excel PR #6 ให้ขออนุมัติและ revert เฉพาะ PR #6; ไม่ revert notification. รอผลอีเมล 31 ธ.ค. ตามเดิม.
+
+**วางไม้: ว่าง** — ต่อจากการยืนยัน cache bust หรือผล export จริง และทดสอบ Remember me แบบเปิดเท่านั้น.
