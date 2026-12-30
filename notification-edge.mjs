@@ -176,6 +176,7 @@ function renderMail(kind,date,alerts,notes=[],coverage=null){
  const shown=notes.slice(0,20),moreNotes=notes.length>20?'และอีก '+(notes.length-20)+' รายการ':'';
  const none='ไม่พบรายการผิดปกติในข้อมูลที่มีการบันทึก';
  const note='ข้อมูลตามที่บันทึกในระบบ ณ เวลาที่ส่ง ไม่ใช่การรับรองความพร้อมรถ'+(cover?' · นับเวรตั้งแต่ 07:00 น. ถึงก่อน 07:00 น. ของวันถัดไป':'');
+ const review='อีเมลนี้เป็นสรุปรายวัน หากต้องการดูภาพรวมย้อนหลัง เปิดดูได้ที่ Dashboard';
  const site='https://bls-rjrh.github.io/dashboard-checkambulance/',link=site+(daily?'index.html':'notifications.html');
  const coverTitle=cover?'การตรวจรถเมื่อวาน ('+dateLabel(cover.date)+')':'',coverText=missing.length?'ไม่พบบันทึกตรวจ '+missing.length+' จาก '+slots.length+' เวร':'ตรวจครบทุกคัน ทุกเวร';
  const tone={urgent:['#b42318','#fef3f2'],warn:['#93560a','#fffaeb'],info:['#35536f','#f2f6fa'],ok:['#17663a','#ecfdf3']};
@@ -193,10 +194,10 @@ function renderMail(kind,date,alerts,notes=[],coverage=null){
   +(rows.length?'<table style="width:100%;border-collapse:collapse;text-align:left">'+table+'</table>':'<p style="margin:0">'+none+'</p>')+(extra?'<p>'+extra+'</p>':'')
   +(cover?h3(coverTitle)+'<p style="margin:0 0 8px;font-weight:bold;color:'+(missing.length?tone.urgent:tone.ok)[0]+'">'+coverText+'</p>'+grid+(missingByCar.length?'<p style="margin:12px 0 4px"><b>เวรที่ต้องติดตาม</b></p>'+missingByCar.map(c=>'<div style="padding:2px 0">รถ '+esc(c.car)+': '+c.names.join(', ')+'</div>').join(''):''):'')
   +(notes.length?h3('ข้อมูลที่ระบบข้ามไป ('+notes.length+')')+'<p style="margin:0 0 4px;color:#5c6b7c;font-size:13px">กรุณาแก้ในระบบ เพราะรายการเหล่านี้ไม่ได้ถูกนำมาประเมิน</p>'+shown.map(n=>'<div style="padding:4px 0">'+esc(n.text)+'</div>').join('')+(moreNotes?'<div>'+moreNotes+'</div>':''):'')
-  +'<p style="margin:24px 0 12px"><a href="'+link+'" style="display:inline-block;background:#155eaf;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">'+(daily?'เปิด Dashboard':'เปิดศูนย์แจ้งเตือน')+'</a></p><p style="margin:0;color:#5c6b7c;font-size:13px">'+note+'</p></div></div>';
+  +'<p style="margin:24px 0 12px"><a href="'+link+'" style="display:inline-block;background:#155eaf;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">'+(daily?'เปิด Dashboard':'เปิดศูนย์แจ้งเตือน')+'</a></p><p style="margin:0;color:#5c6b7c;font-size:13px">'+(daily?review+'<br>':'')+note+'</p></div></div>';
  const body=[subject,...(daily?[summary]:[]),'',...(rows.length?rows.map(a=>'- รถ '+a.car+' | '+labels[a.severity]+' | '+labels[a.category]+' | '+a.label+(a.date?' | '+dateLabel(a.date):'')):[none]),...(extra?[extra]:[]),
   ...(cover?['',coverTitle,coverText,...missingByCar.map(c=>'- รถ '+c.car+': '+c.names.join(', '))]:[]),
-  ...(notes.length?['','ข้อมูลที่ระบบข้ามไป ('+notes.length+')',...shown.map(n=>'- '+n.text),...(moreNotes?[moreNotes]:[])]:[]),'',note,link].join('\n');
+  ...(notes.length?['','ข้อมูลที่ระบบข้ามไป ('+notes.length+')',...shown.map(n=>'- '+n.text),...(moreNotes?[moreNotes]:[])]:[]),'',...(daily?[review]:[]),note,link].join('\n');
  return {subject,html,body};
 }
 const bangkokHour=now=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',hourCycle:'h23'}).format(now));
@@ -269,11 +270,11 @@ function createHandler(env,fetcher=fetch,clock=()=>new Date()){
  }
  async function settings(){const rows=await rest('/rest/v1/notification_v172_settings?id=eq.1&select=revision,settings');requireOk(rows.length===1,'SETTINGS_NOT_READY',503);return {revision:rows[0].revision,settings:validateSettings(rows[0].settings)}}
  async function history(){return await rest('/rest/v1/notification_v172_delivery?select=kind,status,created_at,finished_at&order=created_at.desc&limit=50')}
- // Both flags must be explicitly configured. Automatic sending cannot start before 31 Dec 2026 07:00 Bangkok.
+ // Both flags must be explicitly configured. Automatic sending cannot start before 30 Dec 2026 07:00 Bangkok.
  const deliveryMode=()=>{if(env('NOTIFY_ENABLE_SEND')!=='true')return 'dry_run';
   const mode=env('NOTIFY_SEND_MODE');
   return ['test','test_urgent'].includes(mode)&&emailOK(env('NOTIFY_TEST_RECIPIENT'))?mode:
-   mode==='automatic'&&clock().getTime()>=Date.parse('2026-12-31T07:00:00+07:00')?'automatic':'dry_run'};
+   mode==='automatic'&&clock().getTime()>=Date.parse('2026-12-30T07:00:00+07:00')?'automatic':'dry_run'};
  const live=()=>deliveryMode()!=='dry_run';
  async function workerAuth(req){const key=req.headers.get('x-notification-worker')||'',expected=env('NOTIFY_WORKER_SECRET'); requireOk(expected&&expected.length>=32&&key.length<=256&&await digest(key)===await digest(expected),'UNAUTHORIZED',401)}
  return async req=>{

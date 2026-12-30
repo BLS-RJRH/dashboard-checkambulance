@@ -31,9 +31,9 @@ test('urgent test worker only sends one synthetic urgent to approved test recipi
  const x=run({props,job});assert.equal(x.error,undefined);assert.equal(x.mails.length,1);assert.equal(x.calls[0].capacity,1);
  for(const y of [run({props,job:{kind:'daily'}}),run({props,job:{kind:'urgent',email:'other@example.invalid'}}),run({props,job:{kind:'urgent',subject:'Missing test marker'}})]) assert.equal(y.mails.length,0);
 });
-test('scheduled worker never runs in a test mode or before Dec 31 07:00',()=>{
- for(const [mode,date] of [['test_urgent','2026-12-31 08:00:00'],['automatic','2026-12-31 06:59:59']]){
+test('scheduled worker never runs in a test mode or before Dec 30 07:00',()=>{
+ for(const [mode,date] of [['test_urgent','2026-12-31 08:00:00'],['automatic','2026-12-30 06:59:59']]){
   const r=run({scheduled:true,props:{NOTIFY_SEND_MODE:mode},date});assert.equal(r.calls.length,0);assert.equal(r.mails.length,0);
  }
- const r=run({scheduled:true,props:{NOTIFY_SEND_MODE:'automatic'},date:'2026-12-31 07:00:00'});assert.equal(r.error,undefined);assert.equal(r.mails.length,1);
+ const r=run({scheduled:true,props:{NOTIFY_SEND_MODE:'automatic'},date:'2026-12-30 07:00:00'});assert.equal(r.error,undefined);assert.equal(r.mails.length,1);
 });

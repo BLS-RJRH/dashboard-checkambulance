@@ -17,7 +17,7 @@ function notificationWorkerV172() {
   const target=String(p.getProperty('NOTIFY_TEST_RECIPIENT')||'').trim().toLowerCase();
   const testMode=['test','test_urgent'].includes(requestedMode);
   if(live&&testMode&&!target)throw Error('Test recipient is not configured');
-  if(live&&requestedMode==='automatic'&&Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss')<'2026-12-31 07:00:00')throw Error('Automatic sending not permitted before start date');
+  if(live&&requestedMode==='automatic'&&Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss')<'2026-12-30 07:00:00')throw Error('Automatic sending not permitted before start date');
   if(live&&effective!==cfg.sender.toLowerCase())throw Error('Trigger owner does not match approved sender');
   const ask=(action,params)=>{
    const res=UrlFetchApp.fetch(cfg.url,{method:'post',contentType:'application/json',headers:{apikey:cfg.key,'x-notification-worker':cfg.secret},payload:JSON.stringify({action,...params}),muteHttpExceptions:true});
@@ -48,6 +48,6 @@ function notificationWorkerV172() {
 function notificationScheduledV172(){
  const p=PropertiesService.getScriptProperties();
  if(p.getProperty('NOTIFY_ENABLE_SEND')!=='true'||p.getProperty('NOTIFY_SEND_MODE')!=='automatic')return;
- if(Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss')<'2026-12-31 07:00:00')return;
+ if(Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss')<'2026-12-30 07:00:00')return;
  notificationWorkerV172();
 }

@@ -119,9 +119,9 @@ test('urgent test is synthetic, single approved target, independent of time and 
  const wrong=mock({live:true,sendMode:'test_urgent',target:'beta@example.invalid'});
  assert.equal((await wrong.invoke('worker_plan',param,h)).body.jobs.length,0);
 });
-test('automatic starts precisely at 07:00 Bangkok on Dec 31, daily not before 08:00',async()=>{
- for(const [t,live,daily] of [['2026-12-31T06:59:59+07:00',false,false],['2026-12-31T07:00:00+07:00',true,false],['2026-12-31T08:00:00+07:00',true,true]]){
-  const m=mock({live:true,sendMode:'automatic',day:'2026-12-31',now:new Date(t)});
+test('automatic starts precisely at 07:00 Bangkok on Dec 30, daily not before 08:00',async()=>{
+ for(const [t,live,daily] of [['2026-12-30T06:59:59+07:00',false,false],['2026-12-30T07:00:00+07:00',true,false],['2026-12-30T08:00:00+07:00',true,true]]){
+  const m=mock({live:true,sendMode:'automatic',day:'2026-12-30',now:new Date(t)});
   const w=await m.invoke('worker_plan',{dryRun:false,sender,capacity:30,sendMode:'automatic'},{'x-notification-worker':key});
   assert.equal(w.status,200);assert.equal(w.body.mode,live?'live':'dry_run');
   assert.equal(w.body.jobs.some(j=>j.kind==='daily'),daily);
