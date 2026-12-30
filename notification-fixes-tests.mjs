@@ -79,14 +79,15 @@ test('6: complete day is stated; faults of other days stay out of the daily repo
 test('6: recipients without the inspection category do not get the inspection grid',async()=>{
  assert(!daily(await planJobs(who({categories:['repair']}),await snap([]),MORNING)).html.includes('การตรวจรถเมื่อวาน'));
 });
-test('8: duty day starts at 07:00 for the email',async()=>{
+test('8: duty is the date in column A plus the shift in column C; the time is ignored',async()=>{
  const at=(ts,car,sh,bad)=>{const r=rec(Y,car,sh,bad);r[0]=ts;return r};
  const c=async rows=>daily(await planJobs(who(),await snap(rows),MORNING)).body;
- assert((await c([at('2026-12-29 01:00:00','51','ดึก')])).includes('- รถ 51: เวรเช้า, เวรบ่าย\n'));
- assert((await c([at('2026-12-29 06:59:59','51','ดึก')])).includes('- รถ 51: เวรเช้า, เวรบ่าย\n'));
- for(const ts of ['2026-12-29 07:00:00','2026-12-28 06:59:59'])assert((await c([at(ts,'51','ดึก')])).includes('- รถ 51: เวรเช้า, เวรบ่าย, เวรดึก\n'));
- assert((await c([at('2026-12-28T18:30:00Z','51','ดึก')])).includes('- รถ 51: เวรเช้า, เวรบ่าย\n'));
- assert((await c([at('2026-12-29 01:00:00','51','ดึก',[11])])).includes('สัญญาณไซเรน | 28/12/2569'));
+ const rest={'เช้า':'เวรบ่าย, เวรดึก','บ่าย':'เวรเช้า, เวรดึก','ดึก':'เวรเช้า, เวรบ่าย'};
+ for(const sh of SHIFTS)for(const pre of ['','เวร']){
+  for(const ts of [Y,Y+' 00:00:00',Y+' 01:00:00',Y+' 06:45:00',Y+' 07:00:00',Y+' 19:54:40',Y+' 23:59:59','2026-12-27T18:30:00Z'])assert((await c([at(ts,'51',pre+sh)])).includes('- รถ 51: '+rest[sh]+'\n'),ts+sh);
+  for(const ts of [T+' 00:00:00',T+' 01:00:00','2026-12-27 23:59:59','2026-12-28T17:00:00Z'])assert((await c([at(ts,'51',pre+sh)])).includes('- รถ 51: เวรเช้า, เวรบ่าย, เวรดึก\n'),ts+sh);
+ }
+ assert((await c([at(Y+' 01:00:00','51','ดึก',[11])])).includes('สัญญาณไซเรน | 28/12/2569'));
 });
 test('8: fault saved at 06:59 still gives an urgent mail with one stable key',async()=>{
  const r=rec(T,'51','ดึก',[11]);r[0]='2026-12-29 06:59:00';

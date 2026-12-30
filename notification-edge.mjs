@@ -48,13 +48,13 @@ function addDays(date,n){if(!validDate(date))throw Error('วันที่ไ�
 const daysBetween=(a,b)=>validDate(a)&&validDate(b)?Math.round((Date.parse(b)-Date.parse(a))/86400000):null;
 function monthsForWindow(today){return [...new Set([addDays(today,-7).slice(0,7),today.slice(0,7)])].map(x=>({year:Number(x.slice(0,4)),month:Number(x.slice(5)),car:'all'}))}
 const row=(category,severity,car,title,detail,date,source)=>({category,severity,car,title,detail,date,source});
-// A duty day runs 07:00-06:59 Bangkok: a night-shift record saved at 01:00 belongs to the previous date.
+// Owner rule: duty = calendar date in column A (Bangkok) + shift in column C. The time of day is never used. DAY_START only limits when the daily mail may go out.
 const DAY_START=7;
 function dutyDate(v){
  const s=String(v??''),m=s.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?(Z|[+-]\d{2}:?\d{2})?$/);
  if(!m||!validDate(m[1]))return '';
  if(m[2]===undefined)return m[1];
- const local=Date.parse(m[1]+'T'+m[2]+':'+m[3]+':00'+(m[5]?m[5].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2'):'+07:00'))+(7-DAY_START)*3600000;
+ const local=Date.parse(m[1]+'T'+m[2]+':'+m[3]+':00'+(m[5]?m[5].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2'):'+07:00'))+7*3600000;
  return Number.isFinite(local)?new Date(local).toISOString().slice(0,10):'';
 }
 // Inspection scope: yesterday (daily report) and today (urgent mail only).
@@ -68,7 +68,7 @@ function inspectionAlerts(rows,today){const start=addDays(today,-1),groups=new M
  for(const g of groups.values())out.push({...row('inspection','urgent',g.car,'พบผลตรวจผิดปกติ '+g.items.size+' รายการ','',g.day,'Dashboard'),shift:SHIFTS.includes(g.sh)?g.sh:'',items:HEADERS.filter(h=>g.items.has(h))});
  return out
 }
-// Every vehicle and every shift of one day: was an inspection recorded, and by whom (column B)? Uses the duty day.
+// Every vehicle and every shift of one day: was an inspection recorded, and by whom (column B)? Uses the date in column A.
 function inspectionCoverage(rows,date){
  const seen=new Map();for(const r of rows.filter(r=>dutyDate(r[0])===date)){const k=carCode(r[3])+'|'+shift(r[2]),who=String(r[1]??'').replace(/\s+/g,' ').trim().slice(0,80);if(!seen.has(k))seen.set(k,new Set());if(who)seen.get(k).add(who)}
  return {date,cars:CARS.map(car=>({car,shifts:SHIFTS.map(name=>({name,done:seen.has(car+'|'+name),by:[...(seen.get(car+'|'+name)||[])]}))}))};
@@ -175,7 +175,7 @@ function renderMail(kind,date,alerts,notes=[],coverage=null){
  const rows=problems.slice(0,100),extra=problems.length>100?'แสดง 100 จาก '+problems.length+' รายการ':'';
  const shown=notes.slice(0,20),moreNotes=notes.length>20?'และอีก '+(notes.length-20)+' รายการ':'';
  const none='ไม่พบรายการผิดปกติในข้อมูลที่มีการบันทึก';
- const note='ข้อมูลตามที่บันทึกในระบบ ณ เวลาที่ส่ง ไม่ใช่การรับรองความพร้อมรถ'+(cover?' · นับเวรตั้งแต่ 07:00 น. ถึงก่อน 07:00 น. ของวันถัดไป':'');
+ const note='ข้อมูลตามที่บันทึกในระบบ ณ เวลาที่ส่ง ไม่ใช่การรับรองความพร้อมรถ'+(cover?' · นับเวรตามวันที่บันทึกและเวรที่เลือกในฟอร์ม':'');
  const review='อีเมลนี้เป็นสรุปรายวัน หากต้องการดูภาพรวมย้อนหลัง เปิดดูได้ที่ Dashboard';
  const site='https://bls-rjrh.github.io/dashboard-checkambulance/',link=site+(daily?'index.html':'notifications.html');
  const coverTitle=cover?'การตรวจรถเมื่อวาน ('+dateLabel(cover.date)+')':'',coverText=missing.length?'ไม่พบบันทึกตรวจ '+missing.length+' จาก '+slots.length+' เวร':'ตรวจครบทุกคัน ทุกเวร';
