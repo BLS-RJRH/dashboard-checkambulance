@@ -1,5 +1,5 @@
 import {HEADERS,CAR_NAMES,MONTHS} from './config.js';
-import {$,pad,fmt,carCode,shift,abnormal,dateLabel} from './utils.js';
+import {$,pad,fmt,carCode,shift,dateLabel} from './utils.js';
 import {model} from './session.js';
 import {setBusy} from './permissions.js';
 import {notice} from './ui.js';
@@ -10,10 +10,22 @@ function xml(v){
  return String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 }
 function col(n){let s='';while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s}
-function excelDate(s){
- const m=String(s??'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
- if(!m)return null;
- return (Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0))-Date.UTC(1899,11,30))/86400000;
+// Same calendar-date contract as notification-edge.mjs. Naive timestamps are Bangkok local.
+function validDate(v){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+ const t=Date.parse(v+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===v;
+}
+function bangkokLocalTime(v){
+ const m=String(v??'').match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?(Z|[+-]\d{2}:?\d{2})?$/);
+ if(!m||!validDate(m[1]))return null;
+ if(m[2]===undefined)return Date.parse(m[1]+'T00:00:00Z');
+ const zone=m[5]?m[5].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2'):'+07:00';
+ const t=Date.parse(m[1]+'T'+m[2]+':'+m[3]+':'+(m[4]||'00')+zone)+7*3600000;
+ return Number.isFinite(t)?t:null;
+}
+function excelDate(v){
+ const t=bangkokLocalTime(v);
+ return t===null?null:(t-Date.UTC(1899,11,30))/86400000;
 }
 function mileageValue(v){
  if(v===null||v===undefined||v==='')return '';
@@ -22,14 +34,24 @@ function mileageValue(v){
  return /^[+-]?\d+(?:\.\d+)?$/.test(normalized)&&Number.isFinite(Number(normalized))?Number(normalized):t;
 }
 const REPORT_SHIFTS=['เช้า','บ่าย','ดึก'];
-// A duty day runs 07:00-06:59 Bangkok; sheet times are Bangkok local, so shifting the text by seven hours is enough.
-const dutyDate=v=>{const m=String(v??'').match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/);if(!m)return '';if(!m[2])return m[1];const t=Date.parse(m[1]+'T'+m[2]+':'+m[3]+':00Z');return Number.isFinite(t)?new Date(t-7*3600000).toISOString().slice(0,10):''};
-// Current duty day in Bangkok: UTC+7 minus the 07:00 start equals the UTC date.
-const dutyToday=()=>new Date().toISOString().slice(0,10);
+// Column A calendar date (Bangkok) + column C shift; never subtract seven hours.
+export function dutyDate(v){const t=bangkokLocalTime(v);return t===null?'':new Date(t).toISOString().slice(0,10)}
+export const dutyToday=(now=new Date())=>new Date(now.getTime()+7*3600000).toISOString().slice(0,10);
+function reportRows(rows,f){
+ const ids=f.car==='all'?Object.keys(CAR_NAMES):[f.car],prefix=f.year+'-'+pad(f.month)+'-';
+ // The same validated month/vehicle rows feed the summary and individual vehicle tabs.
+ // If a returned row has no valid date, reject the export instead of silently reporting missing inspections.
+ return rows.filter(r=>{
+  if(!ids.includes(carCode(r[3])))return false;
+  const d=dutyDate(r[0]);
+  if(!d)throw Error('พบวันที่ตรวจรถไม่ถูกต้อง กรุณาตรวจสอบข้อมูลต้นทางก่อน Export');
+  return d.startsWith(prefix);
+ });
+}
 // Which vehicle/shift had no inspection record. Counts completed days only, so today and future days are never "missing".
 export function monthlyCoverage(rows,f,today=dutyToday()){
  const ids=f.car==='all'?Object.keys(CAR_NAMES):[f.car],prefix=f.year+'-'+pad(f.month)+'-',length=new Date(Date.UTC(f.year,f.month,0)).getUTCDate(),seen=new Map();
- for(const r of rows){const day=dutyDate(r[0]),key=day+'|'+carCode(r[3])+'|'+shift(r[2]);seen.set(key,seen.get(key)||abnormal(r))}
+ for(const r of reportRows(rows,f)){const day=dutyDate(r[0]),key=day+'|'+carCode(r[3])+'|'+shift(r[2]);seen.set(key,seen.get(key)||r.slice(5,43).some(v=>String(v??'').trim()==='ผิดปกติ'))}
  const days=Array.from({length},(_,i)=>prefix+pad(i+1)).filter(d=>d<today).map(date=>({date,slots:ids.flatMap(car=>REPORT_SHIFTS.map(sh=>{const key=date+'|'+car+'|'+sh;return {car,shift:sh,state:!seen.has(key)?'missing':seen.get(key)?'abnormal':'done'}}))}));
  const totals=ids.map(car=>{const all=days.flatMap(d=>d.slots.filter(s=>s.car===car)),missing=all.filter(s=>s.state==='missing');return {car,expected:all.length,done:all.length-missing.length,missing:missing.length,byShift:REPORT_SHIFTS.map(sh=>missing.filter(s=>s.shift===sh).length)}});
  return {ids,days,totals};
@@ -42,8 +64,8 @@ function sheetXml(ns,cells,{widths,merges=[],freeze=0,filter=''}){
 function summarySheet(ns,f,c){
  const H=9,P=7,head=['รถ','เวรที่ต้องตรวจ','ตรวจแล้ว','ไม่มีบันทึก','ตรวจแล้ว (%)',...REPORT_SHIFTS.map(s=>'ขาดเวร'+s)],period=MONTHS[f.month-1]+' '+(f.year+543);
  const last=c.days.length?dateLabel(c.days[c.days.length-1].date):'';
- const cells=[[['สรุปการตรวจเช็ครถพยาบาล '+period,3]],[last?'นับถึงวันที่ '+last+' · ตรวจ 3 เวรต่อวัน · 1 วันนับตั้งแต่ 07:00 น. ถึงก่อน 07:00 น. ของวันถัดไป':'ยังไม่มีวันที่ครบกำหนดในเดือนนี้'],[],head.map(x=>[x,H]),
-  ...c.totals.map(t=>[[CAR_NAMES[t.car],P],[t.expected,P],[t.done,P],[t.missing,P],[t.expected?t.done/t.expected:0,8],...t.byShift.map(n=>[n,P])]),[],
+ const cells=[[['สรุปการตรวจเช็ครถพยาบาล '+period,3]],[last?'นับถึงวันที่ '+last+' | ตรวจ 3 เวร/วัน | นับวันที่ในคอลัมน์ A และเวรในคอลัมน์ C (ไม่รวมวันนี้)':'ยังไม่มีวันที่ครบกำหนดในเดือนนี้'],[],head.map(x=>[x,H]),
+  ...c.totals.map(t=>[[CAR_NAMES[t.car],P],[t.expected,P],[t.done,P],[t.missing,P],[t.expected?t.done/t.expected:'—',8],...t.byShift.map(n=>[n,P])]),[],
   [['วันที่',H],...c.ids.flatMap(car=>[[CAR_NAMES[car],H],['',H],['',H]])],[['',H],...c.ids.flatMap(()=>REPORT_SHIFTS.map(s=>['เวร'+s,H]))]];
  const top=cells.length-1,text={done:['ตรวจแล้ว',4],missing:['ไม่มีบันทึก',5],abnormal:['พบผิดปกติ',6]};
  for(const d of c.days)cells.push([[dateLabel(d.date),P],...d.slots.map(s=>text[s.state])]);
@@ -53,10 +75,10 @@ function missingSheet(ns,c){
  const list=c.days.flatMap(d=>d.slots.filter(s=>s.state==='missing').map(s=>[[dateLabel(d.date),7],[CAR_NAMES[s.car],7],['เวร'+s.shift,7],['ไม่มีบันทึกตรวจ',5]]));
  return sheetXml(ns,[['วันที่','รถ','เวร','สถานะ'].map(x=>[x,9]),...list],{widths:[16,20,14,20],freeze:1,filter:'A1:D'+(list.length+1)});
 }
-export function buildXlsx(rows,f,today,nextMonthRows=[]){
+export function buildXlsx(rows,f,today){
  const ids=f.car==='all'?Object.keys(CAR_NAMES):[f.car];
  if(!ids.length||ids.some(c=>!Object.hasOwn(CAR_NAMES,c)))throw Error('ไม่พบรหัสรถสำหรับ Export');
- const coverage=monthlyCoverage([...rows,...nextMonthRows],f,today),names=['สรุปการตรวจ','เวรที่ขาด',...ids.map(c=>CAR_NAMES[c])];
+ const selectedRows=reportRows(rows,f),coverage=monthlyCoverage(selectedRows,f,today),names=['สรุปการตรวจ','เวรที่ขาด',...ids.map(c=>CAR_NAMES[c])];
  const files={},ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',
  rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',
  pkg='http://schemas.openxmlformats.org/package/2006/relationships';
@@ -68,7 +90,7 @@ export function buildXlsx(rows,f,today,nextMonthRows=[]){
  files['xl/worksheets/sheet1.xml']=summarySheet(ns,f,coverage);
  files['xl/worksheets/sheet2.xml']=missingSheet(ns,coverage);
  ids.forEach((c,i)=>{
-  const matrix=[HEADERS,...rows.filter(r=>carCode(r[3])===c)];
+  const matrix=[HEADERS,...selectedRows.filter(r=>carCode(r[3])===c)];
   const sheetRows=matrix.map((r,ri)=>'<row r="'+(ri+1)+'"'+(ri===0?' ht="72" customHeight="1"':'')+'>'+r.map((v,j)=>{
    const addr=col(j+1)+(ri+1);
    if(ri>0&&j===0){const d=excelDate(v);if(d!==null&&Number.isFinite(d))return '<c r="'+addr+'" s="2"><v>'+d+'</v></c>'}

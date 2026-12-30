@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {validateSettings,snapshotFromSources,renderMail,planJobs,createHandler,HEADERS} from './notification-edge.mjs';
-import {monthlyCoverage} from './export.js';
+import {monthlyCoverage,buildXlsx,dutyToday,dutyDate} from './export.js';
 const T='2026-12-29',Y='2026-12-28',MORNING=new Date('2026-12-29T02:00:00Z'),CARS=['51','52','53'],SHIFTS=['เช้า','บ่าย','ดึก'];
 const add=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 const rec=(date,car,sh,bad=[])=>{const r=Array(43).fill('ปกติ');Object.assign(r,{0:date+' 08:10:00',1:'QA <Inspector>',2:sh,3:'RJR '+car,4:'1000'});for(const i of bad)r[i]='ผิดปกติ';return r};
@@ -101,10 +101,32 @@ test('8: rows dropped by the sheet gateway are reported as counts',async()=>{
  const s=await snapshotFromSources([{...month(fullDay(Y)),meta:{unknownCars:2,skippedDates:3}}],{rows:[]},pm(),T),b=daily(await planJobs(who(),s,MORNING)).body;
  assert(b.includes('เลขรถไม่ถูกต้อง 2 แถว'));assert(b.includes('อ่านวันที่ไม่ได้ 3 แถว'));
 });
-test('8: Excel puts the night shift of the last day in the right month',()=>{
- const r=rec('2027-01-01','51','ดึก'),p=rec('2026-12-01','51','ดึก');r[0]='2027-01-01 02:00:00';p[0]='2026-12-01 02:00:00';
- const c=monthlyCoverage([p,r],{year:2026,month:12,car:'51'},'2027-01-01');
- assert.equal(c.days.length,31);assert.equal(c.days[30].slots[2].state,'done');assert.equal(c.days[0].slots[2].state,'missing');assert.equal(c.totals[0].done,1);
+test('8: Excel uses column A date and C shift at the December/January boundary',()=>{
+ const r=rec('2027-01-01','51','ดึก'),p=rec('2026-12-31','51','ดึก'),q=rec('2026-12-01','51','ดึก');
+ r[0]='2027-01-01 02:00:00';p[0]='2026-12-31 23:30:00';q[0]='2026-12-01 02:00:00';
+ const c=monthlyCoverage([q,p,r],{year:2026,month:12,car:'51'},'2027-01-01');
+ assert.equal(c.days.length,31);assert.equal(c.days[30].slots[2].state,'done');assert.equal(c.days[0].slots[2].state,'done');assert.equal(c.totals[0].done,2);
+ const jan=monthlyCoverage([q,p,r],{year:2027,month:1,car:'51'},'2027-01-02');assert.equal(jan.days[0].slots[2].state,'done');assert.equal(jan.totals[0].done,1);
+});
+test('Excel normalizes timezone offsets like Edge and never shifts a date-only value',()=>{
+ for(const [v,d] of [['2026-12-31','2026-12-31'],['2026-12-31T17:00:00Z','2027-01-01'],['2026-12-31T16:59:59Z','2026-12-31'],['2027-01-01T00:30:00+09:00','2026-12-31'],['2027-01-01T02:00:00+0700','2027-01-01'],['2027-01-01T02:00:00Z','2027-01-01']])assert.equal(dutyDate(v),d,v);
+ assert.equal(dutyDate('2026-02-30'),'');assert.equal(dutyDate('bad date'),'');assert.equal(dutyDate('2026-12-31 invalid'),'');
+ const bad=rec('2026-12-31','51','ดึก');bad[0]='2026-02-30';assert.throws(()=>buildXlsx([bad],{year:2026,month:12,car:'51'},'2027-01-01'),/วันที่ตรวจรถไม่ถูกต้อง/);
+});
+test('Excel excludes Bangkok today and future dates even before 07:00',()=>{
+ assert.equal(dutyToday(new Date('2026-12-31T16:59:59Z')),'2026-12-31');
+ assert.equal(dutyToday(new Date('2026-12-31T17:00:00Z')),'2027-01-01');
+ const f={year:2027,month:1,car:'all'},rows=fullDay('2027-01-01');
+ const c=monthlyCoverage(rows,f,dutyToday(new Date('2026-12-31T19:00:00Z')));assert.equal(c.days.length,0);assert.equal(c.totals[0].expected,0);
+ assert.equal(monthlyCoverage(rows,f,'2027-01-02').totals[0].done,3);
+});
+test('Excel summary and raw vehicle XML use the same selected month and vehicle rows',()=>{
+ const p=rec('2026-12-31','51','ดึก',[40]),q=rec('2027-01-01','51','ดึก'),other=rec('2026-12-31','52','ดึก'),z=rec('2027-01-01','51','บ่าย');p[0]='2026-12-31 23:30:00';q[0]='2027-01-01 02:00:00';z[0]='2027-01-01T00:30:00+09:00';
+ p[1]='IN_DEC';q[1]='IN_JAN';other[1]='OTHER_CAR';z[1]='OFFSET_DEC';
+ const rows=[p,q,other,z],f={year:2026,month:12,car:'51'},c=monthlyCoverage(rows,f,'2027-01-01');
+ assert.equal(c.totals[0].done,2);assert.equal(c.days[30].slots[2].state,'abnormal');assert.equal(c.days[30].slots[1].state,'done');
+ const bytes=buildXlsx(rows,f,'2027-01-01'),decoded=new TextDecoder().decode(bytes);
+ assert(decoded.includes('IN_DEC'));assert(decoded.includes('OFFSET_DEC'));assert(!decoded.includes('IN_JAN'));assert(!decoded.includes('OTHER_CAR'));assert(!decoded.includes('07:00 น.'));
 });
 test('7: monthly report counts completed days only and separates missing from abnormal',()=>{
  const rows=[...fullDay('2026-12-01'),rec('2026-12-02','51','เช้า',[11]),rec('2026-12-02','51','เช้า'),...fullDay('2026-12-04')];
