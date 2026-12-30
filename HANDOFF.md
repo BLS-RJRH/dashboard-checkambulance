@@ -6,7 +6,7 @@
 
 | รายการ | ค่า |
 |---|---|
-| ผู้ถือไม้ตอนนี้ | **ว่าง** — Excel merge/deploy ผ่าน แต่ live download ยังเป็นรุ่นเก่า; รออนุมัติแก้ cache bust และล็อกอินทดสอบ Remember me |
+| ผู้ถือไม้ตอนนี้ | **ว่าง** — Excel รุ่นใหม่และ Remember me / Logout บนเว็บจริงผ่านแล้ว |
 | ผู้ส่งไม้ล่าสุด | GPT |
 | อัปเดตเมื่อ | 30 ธ.ค. 2569 |
 | branch กลาง | `work/notification-v172` |
@@ -349,3 +349,13 @@
 - ถ้าต้อง rollback Excel PR #6 ให้ขออนุมัติและ revert เฉพาะ PR #6; ไม่ revert notification. รอผลอีเมล 31 ธ.ค. ตามเดิม.
 
 **วางไม้: ว่าง** — ต่อจากการยืนยัน cache bust หรือผล export จริง และทดสอบ Remember me แบบเปิดเท่านั้น.
+
+## GPT ปิดงาน QA — Excel และ Remember me / Logout (30 ธ.ค. 2569)
+
+- รับช่วง read-only QA ตามคำสั่งเจ้าของจาก `46d62a1`; เจ้าของเข้าสู่ระบบจริงแล้วและ session Super Admin ใช้งานได้. ไม่แก้โค้ดหรือระบบ.
+- **Excel production PASS:** ดาวน์โหลดจากเว็บหลัง reload; workbook เปิดด้วย openpyxl และ ZIP CRC ผ่าน มีครบ 5 ชีต (สรุปการตรวจ, เวรที่ขาด, 3 รถ). ยอดเวรครบกำหนด, จำนวนช่องที่มีบันทึก และจำนวนที่ขาด สอดคล้องกับ Dashboard และจำนวนแถวเวรที่ขาด; รายละเอียดรวมทั้ง 3 รถตรงยอดรายการ. ไม่เผยแพร่ workbook จริง/ข้อมูลบุคคลใน GitHub. ไม่ต้อง patch cache bust เพิ่ม เนื่องจากผลซ้ำยืนยันรุ่นใหม่แล้ว; สาเหตุการได้รุ่นเก่าครั้งแรกยังไม่ได้พิสูจน์ (สอดคล้องกับ cache/การเผยแพร่ล่าช้า).
+- **Remember me เปิด PASS:** reload tab เดิมยังเป็น Super Admin และเปิด tab ใหม่แยกก็เป็น Super Admin พร้อม Export enabled. **Logout ข้าม tab PASS:** กด Logout ใน tab เดิม แล้วทั้ง tab เดิมและ tab ใหม่เป็น Viewer, เมนูและ Export หาย, reload tab ใหม่ยัง Viewer. ไม่ทดสอบ revoke backend token โดยตรงหรือปิดเปิด browser process จริง; รอบก่อนทดสอบ tab-local session และ Logout ผ่านตามที่บันทึกไว้ (ไม่ทราบ checkbox เดิม). 
+- เจ้าของทดสอบ Admin/Staff และอื่น ๆ เอง. ไม่เปลี่ยนรหัส สิทธิ์ Supabase Apps Script trigger อีเมล หรือ main เพิ่ม. PR #6 `d054cac` ยังเป็นรุ่น Excel ที่ติดตั้งแล้ว.
+- ขั้นต่อไป: เจ้าของตรวจอีเมลอัตโนมัติวันที่ 31 ธ.ค. ตามกติกาใหม่; ตรวจ role Admin/Staff ด้วยบัญชีทดสอบเอง หากพบปัญหาให้ส่งรายละเอียดโดยไม่เปิดเผยรหัสหรือข้อมูลส่วนบุคคล. ไม่ต้องเริ่มงาน Excel หรือ Remember me ใหม่ เว้นแต่พบ regression.
+
+**วางไม้: ว่าง**.
