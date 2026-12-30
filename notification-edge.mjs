@@ -68,10 +68,10 @@ function inspectionAlerts(rows,today){const start=addDays(today,-1),groups=new M
  for(const g of groups.values())out.push({...row('inspection','urgent',g.car,'พบผลตรวจผิดปกติ '+g.items.size+' รายการ','',g.day,'Dashboard'),shift:SHIFTS.includes(g.sh)?g.sh:'',items:HEADERS.filter(h=>g.items.has(h))});
  return out
 }
-// Every vehicle and every shift of one day: was an inspection recorded? Uses the duty day.
+// Every vehicle and every shift of one day: was an inspection recorded, and by whom (column B)? Uses the duty day.
 function inspectionCoverage(rows,date){
- const seen=new Set(rows.filter(r=>dutyDate(r[0])===date).map(r=>carCode(r[3])+'|'+shift(r[2])));
- return {date,cars:CARS.map(car=>({car,shifts:SHIFTS.map(name=>({name,done:seen.has(car+'|'+name)}))}))};
+ const seen=new Map();for(const r of rows.filter(r=>dutyDate(r[0])===date)){const k=carCode(r[3])+'|'+shift(r[2]),who=String(r[1]??'').replace(/\s+/g,' ').trim().slice(0,80);if(!seen.has(k))seen.set(k,new Set());if(who)seen.get(k).add(who)}
+ return {date,cars:CARS.map(car=>({car,shifts:SHIFTS.map(name=>({name,done:seen.has(car+'|'+name),by:[...(seen.get(car+'|'+name)||[])]}))}))};
 }
 function repairAlerts(tickets,today){const start=addDays(today,-7),out=[];for(const t of tickets){const car=String(t.car_id);if(!CARS.includes(car))continue;const created=datePart(t.created_at),age=daysBetween(created,today),ref=String(t.repair_id??''),category=String(t.category??'งานซ่อม');
  if(['submitted','in_progress'].includes(t.status)){
@@ -185,10 +185,11 @@ function renderMail(kind,date,alerts,notes=[],coverage=null){
  const card=(label,value,c)=>'<td style="width:33%;padding:12px 6px;text-align:center;background:'+c[1]+';border:4px solid #ffffff"><div style="font-size:24px;font-weight:bold;color:'+c[0]+'">'+value+'</div><div style="font-size:13px;color:#42526b">'+label+'</div></td>';
  const cards=daily?'<table style="width:100%;border-collapse:collapse;margin-top:16px"><tr>'+card(labels.urgent,count('urgent'),count('urgent')?tone.urgent:tone.info)+card(labels.warn,count('warn'),count('warn')?tone.warn:tone.info)+(cover?card('ตรวจแล้ว (เวร)',(slots.length-missing.length)+'/'+slots.length,missing.length?tone.urgent:tone.ok):card(labels.info,count('info'),tone.info))+'</tr></table>':'';
  const table=rows.map(a=>'<tr style="background:'+tone[a.severity][1]+'"><td style="'+cell+'white-space:nowrap"><b>รถ '+esc(a.car)+'</b><br><span style="color:'+tone[a.severity][0]+';font-weight:bold;font-size:13px">'+labels[a.severity]+'</span></td><td style="'+cell+'">'+esc(a.label)+'<br><span style="color:#5c6b7c;font-size:13px">'+labels[a.category]+(a.date?' · '+esc(dateLabel(a.date)):'')+'</span></td></tr>').join('');
+ const byText=s=>s.by?.length?s.by.join(', '):'ไม่ระบุชื่อ',byLine=s=>'<div style="font-weight:normal;font-size:12px;color:#42526b;word-break:break-word">โดย '+esc(byText(s))+'</div>';
  const bad=(car,sh)=>problems.some(a=>a.category==='inspection'&&a.car===car&&a.shift===sh);
  const box=(text,c)=>'<td style="padding:10px 4px;text-align:center;border:1px solid #d9e2ec;background:'+c[1]+';color:'+c[0]+';font-weight:bold;font-size:13px">'+text+'</td>';
  const head='padding:8px 4px;border:1px solid #d9e2ec;background:#edf4fa;font-size:13px;text-align:center';
- const grid=cover?'<table style="width:100%;border-collapse:collapse"><tr><th style="'+head+'">รถ</th>'+SHIFTS.map(s=>'<th style="'+head+'">เวร'+s+'</th>').join('')+'</tr>'+cover.cars.map(c=>'<tr><td style="'+head+';font-weight:bold">'+esc(c.car)+'</td>'+c.shifts.map(s=>!s.done?box('✕ ไม่มีบันทึก',tone.urgent):bad(c.car,s.name)?box('! พบผิดปกติ',tone.warn):box('✓ ตรวจแล้ว',tone.ok)).join('')+'</tr>').join('')+'</table>':'';
+ const grid=cover?'<table style="width:100%;border-collapse:collapse"><tr><th style="'+head+'">รถ</th>'+SHIFTS.map(s=>'<th style="'+head+'">เวร'+s+'</th>').join('')+'</tr>'+cover.cars.map(c=>'<tr><td style="'+head+';font-weight:bold">'+esc(c.car)+'</td>'+c.shifts.map(s=>!s.done?box('✕ ไม่มีบันทึก',tone.urgent):bad(c.car,s.name)?box('! พบผิดปกติ'+byLine(s),tone.warn):box('✓ ตรวจแล้ว'+byLine(s),tone.ok)).join('')+'</tr>').join('')+'</table>':'';
  const html='<div style="font-family:Arial,Tahoma,sans-serif;max-width:640px;margin:auto;color:#172b4d;font-size:15px;line-height:1.55;background:#ffffff"><div style="background:#153d62;color:#ffffff;padding:20px"><b style="font-size:13px">EMS · RUAMJAIRAK HOSPITAL</b><h2 style="margin:6px 0 2px;font-size:21px">'+header+'</h2>'+esc(when)+'</div><div style="padding:0 16px 20px">'
   +cards+(daily?h3('ปัญหาที่ต้องดู'):'<div style="height:16px"></div>')
   +(rows.length?'<table style="width:100%;border-collapse:collapse;text-align:left">'+table+'</table>':'<p style="margin:0">'+none+'</p>')+(extra?'<p>'+extra+'</p>':'')
@@ -196,7 +197,7 @@ function renderMail(kind,date,alerts,notes=[],coverage=null){
   +(notes.length?h3('ข้อมูลที่ระบบข้ามไป ('+notes.length+')')+'<p style="margin:0 0 4px;color:#5c6b7c;font-size:13px">กรุณาแก้ในระบบ เพราะรายการเหล่านี้ไม่ได้ถูกนำมาประเมิน</p>'+shown.map(n=>'<div style="padding:4px 0">'+esc(n.text)+'</div>').join('')+(moreNotes?'<div>'+moreNotes+'</div>':''):'')
   +'<p style="margin:24px 0 12px"><a href="'+link+'" style="display:inline-block;background:#155eaf;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">'+(daily?'เปิด Dashboard':'เปิดศูนย์แจ้งเตือน')+'</a></p><p style="margin:0;color:#5c6b7c;font-size:13px">'+(daily?review+'<br>':'')+note+'</p></div></div>';
  const body=[subject,...(daily?[summary]:[]),'',...(rows.length?rows.map(a=>'- รถ '+a.car+' | '+labels[a.severity]+' | '+labels[a.category]+' | '+a.label+(a.date?' | '+dateLabel(a.date):'')):[none]),...(extra?[extra]:[]),
-  ...(cover?['',coverTitle,coverText,...missingByCar.map(c=>'- รถ '+c.car+': '+c.names.join(', '))]:[]),
+  ...(cover?['',coverTitle,coverText,...missingByCar.map(c=>'- รถ '+c.car+': '+c.names.join(', ')),...(slots.some(s=>s.done)?['','ผู้ตรวจ',...slots.filter(s=>s.done).map(s=>'- รถ '+s.car+' เวร'+s.name+' โดย '+byText(s))]:[])]:[]),
   ...(notes.length?['','ข้อมูลที่ระบบข้ามไป ('+notes.length+')',...shown.map(n=>'- '+n.text),...(moreNotes?[moreNotes]:[])]:[]),'',...(daily?[review]:[]),note,link].join('\n');
  return {subject,html,body};
 }

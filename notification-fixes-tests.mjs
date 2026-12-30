@@ -5,7 +5,7 @@ import {validateSettings,snapshotFromSources,renderMail,planJobs,createHandler,H
 import {monthlyCoverage} from './export.js';
 const T='2026-12-29',Y='2026-12-28',MORNING=new Date('2026-12-29T02:00:00Z'),CARS=['51','52','53'],SHIFTS=['เช้า','บ่าย','ดึก'];
 const add=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
-const rec=(date,car,sh,bad=[])=>{const r=Array(43).fill('ปกติ');Object.assign(r,{0:date+' 08:10:00',1:'PRIVATE NAME',2:sh,3:'RJR '+car,4:'1000'});for(const i of bad)r[i]='ผิดปกติ';return r};
+const rec=(date,car,sh,bad=[])=>{const r=Array(43).fill('ปกติ');Object.assign(r,{0:date+' 08:10:00',1:'QA <Inspector>',2:sh,3:'RJR '+car,4:'1000'});for(const i of bad)r[i]='ผิดปกติ';return r};
 const month=rows=>({headers:HEADERS,rows});
 const pm=(today=T,x={})=>({today,vehicles:[],schedules:[],latest:{},...x});
 const snap=(rows,today=T,x={})=>snapshotFromSources([month(rows)],{rows:x.repairs||[]},pm(today,x.pm),today);
@@ -16,6 +16,7 @@ const urgent=jobs=>jobs.filter(j=>j.kind==='urgent'),daily=jobs=>jobs.find(j=>j.
 test('1: email names the abnormal equipment, in HTML and text, without private text',async()=>{
  const jobs=await planJobs(who(),await snap([...fullDay(Y),rec(Y,'51','เวรเช้า',[11,42,35])]),MORNING);assert.equal(jobs.length,2);
  for(const j of jobs)for(const t of [j.html,j.body]){for(const x of ['สัญญาณไซเรน','แบตเตอร์รี่','วิทยุสื่อสาร: รับสัญญาณ','เวรเช้า'])assert(t.includes(x));assert(!t.includes('PRIVATE'))}
+ assert(!/Inspector/.test(urgent(jobs)[0].html+urgent(jobs)[0].body))
 });
 test('1: unrecognised shift text is never copied into the email',async()=>{
  const jobs=await planJobs(who(),await snap([...fullDay(Y),rec(Y,'51','<b>PRIVATE SHIFT</b>',[11])]),MORNING);
@@ -109,4 +110,12 @@ test('7: monthly report counts completed days only and separates missing from ab
  const c=monthlyCoverage(rows,{year:2026,month:12,car:'all'},'2026-12-04');assert.equal(c.days.length,3);
  assert.deepEqual(c.totals.map(t=>[t.expected,t.done,t.missing]),[[9,4,5],[9,3,6],[9,3,6]]);assert.equal(c.days[1].slots[0].state,'abnormal');
  assert.equal(monthlyCoverage([],{year:2026,month:2,car:'52'},'2026-12-04').totals[0].expected,84);assert.equal(monthlyCoverage([],{year:2027,month:1,car:'all'},'2026-12-29').days.length,0);
+});
+test('9: daily report names the inspector of each checked shift, escaped and without duplicates',async()=>{
+ const r=(car,sh,name,bad)=>{const x=rec(Y,car,sh,bad);x[1]=name;return x};
+ const d=daily(await planJobs(who(),await snap([r('51','เช้า',' QA  <One>\n'),r('51','เช้า','QA Two'),r('51','เช้า','QA Two'),r('52','บ่าย',''),r('53','ดึก','QA Three',[11]),rec(T,'52','เช้า')]),MORNING));
+ for(const x of ['โดย QA &lt;One&gt;, QA Two</div>','โดย ไม่ระบุชื่อ</div>','! พบผิดปกติ<div'])assert(d.html.includes(x),x);
+ for(const x of ['- รถ 51 เวรเช้า โดย QA <One>, QA Two\n','- รถ 52 เวรบ่าย โดย ไม่ระบุชื่อ\n','- รถ 53 เวรดึก โดย QA Three\n'])assert(d.body.includes(x),x);
+ assert(!d.html.includes('<One>'));assert.equal(d.html.split('>โดย ').length-1,3);
+ const none=daily(await planJobs(who(),await snap([]),MORNING));assert(!none.body.includes('ผู้ตรวจ'));
 });
