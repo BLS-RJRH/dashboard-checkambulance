@@ -426,3 +426,7 @@
 - แผน: (1) เจ้าของอนุมัติ layout, KPI, สิทธิ์, ตัวกรอง; (2) สร้าง branch จาก main stable เฉพาะ V1.9, implement local/staging แบบไม่ deploy production; (3) mock/unit tests + เทียบยอดกับ Excel/PM/repair source จริงแบบ read-only เมื่อได้รับอนุมัติ; (4) ทดสอบสิทธิ์ backend/URL, invalid date/duplicate/day cutoff, empty/partial data, responsive/mobile, regression V1.7.4; (5) เสนอ PR และขออนุมัติ deploy/merge main, Supabase หรือ Apps Script แยกต่างหาก. LINE, V1.8/V2.0 ยังพัก.
 
 **วางไม้: ว่าง** — รอเจ้าของพิจารณาแบบก่อนเขียนโค้ดจริง; ไม่มีการ deploy.
+
+## GPT — V1.9 implementation (31 ธ.ค. 2569)
+**ผู้ถือไม้: GPT** — เจ้าของอนุมัติเริ่มพัฒนา V1.9; ฐาน main `d054cac`, HANDOFF `007fee9`. เริ่มเฉพาะ prototype และ KPI tests ใน branch แยก `work/executive-v19` จาก main; ไม่ deploy, ไม่ merge, ไม่เปลี่ยน Supabase/Apps Script/สิทธิ์จริง. Super Admin read-only เป็นข้อเสนอจนกว่าอนุมัติสิทธิ์จริง. ข้อมูลจำลองเท่านั้นในรอบแรก.
+
