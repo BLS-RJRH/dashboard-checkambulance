@@ -6,7 +6,7 @@
 
 | รายการ | ค่า |
 |---|---|
-| ผู้ถือไม้ตอนนี้ | **ว่าง** — เจ้าของงานยืนยันสามรายการคงค้างผ่าน; V1.7.4 พร้อมปิดงานตามขอบเขต รออนุมัติเริ่ม V1.9 |
+| ผู้ถือไม้ตอนนี้ | **ว่าง** — V1.9 ออกแบบและทำต้นแบบจำลองแล้ว รอเจ้าของพิจารณา (ยังไม่ Deploy) |
 | ผู้ส่งไม้ล่าสุด | GPT |
 | อัปเดตเมื่อ | 31 ธ.ค. 2569 |
 | branch กลาง | `work/notification-v172` |
@@ -416,3 +416,13 @@
 - LINE Notification พักท้ายสุด; V1.8/V2.0 พักตามลำดับที่เจ้าของกำหนด.
 
 **วางไม้: ว่าง** — สรุปผลยืนยันจากเจ้าของงานเท่านั้น.
+
+## GPT — V1.9 Executive Dashboard: ออกแบบรอบแรก (31 ธ.ค. 2569)
+- เจ้าของอนุมัติเริ่ม V1.9 และขอออกแบบระบบกับหน้าตาตัวอย่างก่อน ยังไม่ deploy. ฐาน HANDOFF `73b7738`; อ่าน ROADMAP, index.html, dashboard-app.js, permissions.js, pm-calc.js จาก repository แล้ว. V1.7.4 เป็น stable ตาม owner acceptance. ไม่มีการแก้โค้ดหรือ production ในรอบออกแบบ จึงวางไม้ได้; ไม่ merge branch กลางทั้งก้อน.
+- ต้นแบบ interactive ในแชทใช้ข้อมูลจำลอง 3 คัน (RJR51/52/53), ธ.ค. 2569 ถึง 30 ธ.ค.: 262/270 ช่องเวร (97.0%), 8 ช่องขาด; รถสถานะทะเบียนใช้งาน 2/3, งานแจ้งซ่อมที่สร้างในเดือน 8 ปิด 6 ยังไม่ปิด 2, เฉลี่ยเวลาปิด 18 ชม., PM เกิน 1 ใกล้ 2 ปกติ 5 ประเมินไม่ได้ 1. เลือกดูรายคันได้; ตัวเลขทั้งหมดสมมติ ไม่ใช่ข้อมูลจริง. กราฟแนวโน้มเป็นข้อมูลจำลอง.
+- เสนอหน้า executive.html แยกจาก Dashboard เดิม: KPI สถานะทะเบียนรถ (ไม่ใช่การรับรองพร้อมออกปฏิบัติการ), ความครบถ้วน, งานซ่อมในช่วง, PM; แนวโน้ม 6/12 เดือน, ตารางรายคัน, รายการติดตามเร่งด่วน (ไม่ส่ง notification ใหม่). Responsive desktop/tablet/mobile; ไม่ซ่อนความไม่ครบถ้วน และไม่แสดงข้อมูลผู้ตรวจ/ผู้ป่วย/อีเมล.
+- กติกา KPI: วันตาม Bangkok คอลัมน์ A + เวร C, นับ unique car/date/shift; denominator 3 เวร x รถที่เลือก x วันปฏิทินที่สิ้นสุดแล้ว, ไม่รวมวันนี้/อนาคตและไม่หักวันงดใช้รถโดยพลการ; 0 วันครบกำหนดแสดง —, ข้อมูลหาย/แหล่งล้มเหลวแสดงไม่พร้อมประเมิน ไม่ตีเป็นศูนย์. รายงานซ่อมแยกจำนวนเปิดในช่วงและการปิดของ cohort นั้น; backlog ณ เวลาปัจจุบันแยกต่างหาก; เวลาปิดเฉลี่ยเฉพาะงานที่เวลาต้น/ปลาย valid, ไม่ถือเป็น downtime. PM ใช้ scheduleStatus เดิม (date/km; overdue หากแกนใดเกิน; soon <=30 วัน/<=1000 กม. ตามกติกาเดิม; unknown แยก) แสดง snapshot ปัจจุบัน ไม่อ้างสถานะย้อนหลังหากไม่มีประวัติ.
+- สถาปัตยกรรมเสนอ: อ่านจาก gateway เดิม dashboard (A–AQ), maintenance_list, pm_list ใน server-side aggregation ที่ตรวจ session และ permission ใหม่ `executive.read` (เสนอ Super Admin เท่านั้นในรุ่นแรก; Admin/Staff/Viewer ปฏิเสธทั้ง API/URL; หากต้องการ Executive role ค่อยอนุมัติ). ไม่เพิ่ม permission จริงในรอบนี้, ไม่ส่ง raw rows/PII หรือ key ฝั่ง browser; cache แบบสั้นต่อสิทธิ์/ตัวกรอง, timestamp ต่อแหล่ง; error/partial data แยกให้ชัด. ต้องตรวจ feasibility และ schema ของ backend จริงก่อน implement; ไม่มีการสร้าง endpoint, migration, trigger หรือ role ใหม่.
+- แผน: (1) เจ้าของอนุมัติ layout, KPI, สิทธิ์, ตัวกรอง; (2) สร้าง branch จาก main stable เฉพาะ V1.9, implement local/staging แบบไม่ deploy production; (3) mock/unit tests + เทียบยอดกับ Excel/PM/repair source จริงแบบ read-only เมื่อได้รับอนุมัติ; (4) ทดสอบสิทธิ์ backend/URL, invalid date/duplicate/day cutoff, empty/partial data, responsive/mobile, regression V1.7.4; (5) เสนอ PR และขออนุมัติ deploy/merge main, Supabase หรือ Apps Script แยกต่างหาก. LINE, V1.8/V2.0 ยังพัก.
+
+**วางไม้: ว่าง** — รอเจ้าของพิจารณาแบบก่อนเขียนโค้ดจริง; ไม่มีการ deploy.
