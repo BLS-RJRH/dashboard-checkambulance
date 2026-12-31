@@ -483,3 +483,9 @@
 2. เตรียม worker แยกแบบ read-only source, server-side least privilege, transactional staging/validation/promote, fail closed เมื่อข้อมูลขาด/ว่าง/เปลี่ยนระหว่างอ่าน; ข้อมูลที่หายหรือ duplicate แจ้งให้ตรวจ ไม่ลบต้นทาง. เสนอ schedule ทุก 5–15 นาทีหลังวัด quota/ขนาด/เวลาจริง; ขออนุมัติการ grant/ตั้งค่า credential/trigger และ dry run ก่อนเปิด sync. ทดสอบข้อมูลจริงเทียบจำนวน/ค่า/hash/รถ/เวร/เดือนกับต้นทาง โดยไม่เปลี่ยน Dashboard หรือ Notification.
 3. เมื่อ shadow sync ผ่านและเจ้าของยืนยันแก้ข้อมูลย้อนหลังแล้ว ค่อยเริ่ม roadmap 15 ม.ค. 2570; สลับ Dashboard read path หลังได้รับอนุมัติแยกและทดสอบ parity/baseline/rollback. ไม่ merge main/deploy/ส่งอีเมลใหม่. V1.7.4 และ Google Sheets/Gmail ทำงานเดิม; V1.9/LINE พัก.
 **วางไม้: ว่าง** — schema และ mock พร้อม; รอยืนยัน source/สิทธิ์เพื่อ sync ข้อมูลจริง. ไม่มี sync schedule หรือการเปลี่ยน production read/write path.
+
+## GPT — ยืนยันต้นทาง Phase 0 (31 ธ.ค. 2569)
+- เจ้าของยืนยันว่า Sheet เดียวกับ Dashboard และส่งลิงก์ต้นทางในแชต; เปิดอ่าน UI ได้จริง ชื่อ `master เช็ครถพยาบาล`, tab `บันทึกการเช็ครถ`, A1:AQ1 ครบ 43 หัวไม่ว่าง (A ประทับเวลา, B ชื่อผู้บันทึก, C เวรทำการ, D รถที่ตรวจ, E เลขไมล์). เก็บลิงก์/ID และข้อมูลบุคคลนอก repo. ไม่มีการอ่านหรือคัดลอกแถวข้อมูลจริง ไม่มีการแก้ไขชีต. UI แสดงสิทธิ์ anyone with link อยู่เดิม; ไม่ได้เปลี่ยนสิทธิ์ ควรประเมินผลกระทบก่อนปรับ.
+- main dashboard-app.js ใช้ gateway('dashboard',filter) และ session-v15.js เรียก Edge Function `ambulance-data-pilot`; deployed code แสดง GAS credentials server-only และตรวจ session/permission. ยังไม่ได้ยืนยัน source snapshot completeness/pagination หรือตั้ง credential/worker. ขั้นถัดไปแยก read-only adapter และ dry run ข้อมูลจริง ตรวจ cutoff 07:00, row count/hash, reconciliation และ guard การ promote; ขออนุมัติก่อน grant/trigger/ตั้งค่า sync อัตโนมัติ. ไม่แก้ gateway เดิม, Sheet, Apps Script หรือ Notification.
+**วางไม้: ว่าง** — ยืนยันต้นทางแล้ว รออนุมัติขั้นทดสอบ Sync จริง.
+
