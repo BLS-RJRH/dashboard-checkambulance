@@ -489,3 +489,6 @@
 - main dashboard-app.js ใช้ gateway('dashboard',filter) และ session-v15.js เรียก Edge Function `ambulance-data-pilot`; deployed code แสดง GAS credentials server-only และตรวจ session/permission. ยังไม่ได้ยืนยัน source snapshot completeness/pagination หรือตั้ง credential/worker. ขั้นถัดไปแยก read-only adapter และ dry run ข้อมูลจริง ตรวจ cutoff 07:00, row count/hash, reconciliation และ guard การ promote; ขออนุมัติก่อน grant/trigger/ตั้งค่า sync อัตโนมัติ. ไม่แก้ gateway เดิม, Sheet, Apps Script หรือ Notification.
 **วางไม้: ว่าง** — ยืนยันต้นทางแล้ว รออนุมัติขั้นทดสอบ Sync จริง.
 
+## GPT — Phase 0 ทดสอบ Sync ข้อมูลจริง (31 ธ.ค. 2569)
+**ผู้ถือไม้: GPT** — เจ้าของอนุมัติพัฒนาและทดสอบ Sync จริงทางเดียวจาก Sheet ไป Supabase; รอบนี้ manual test แบบ isolated staging เท่านั้น, ไม่ promote active snapshot, ไม่เปิด schedule, ไม่แก้ชีต/Apps Script/Gateway/Dashboard/Notification, ไม่ merge main. อ่านและบันทึกเฉพาะข้อมูลจำเป็นในฐาน private; ห้าม raw/PII/Sheet ID ใน GitHub. เริ่มด้วยทดสอบตัวอย่างจริงขนาดเล็กและตรวจ hash/count, ไม่อ้างว่า sync เต็มระบบ.
+
