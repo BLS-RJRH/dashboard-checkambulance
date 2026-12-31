@@ -470,3 +470,6 @@
 
 **วางไม้: ว่าง — HOLD; รอเจ้าของแจ้งพร้อมตั้งแต่ 15 ม.ค. 2570**. ขั้นแรกอ่าน HANDOFF และ commit ล่าสุด, ยืนยันข้อมูลย้อนหลังพร้อม, รับไม้, ทำ Discovery / baseline แบบ read-only; ไม่เริ่มจากการ deploy หรือ import production.
 
+## GPT — Phase 0 Shadow Inspection Database (31 ธ.ค. 2569)
+**ผู้ถือไม้: GPT** — เจ้าของอนุมัติให้เริ่ม Phase 0 ก่อน 15 ม.ค. 2570: Google Sheets เป็นแหล่งข้อมูลหลักและ writer เดียว; เตรียม Supabase เป็นสำเนาคู่ขนานทางเดียว. อนุมัติสร้างตารางแยกและเตรียม Sync; ไม่สลับ Dashboard, ไม่แก้หน้าเช็ครถ/Apps Script เดิมหรือ Notification, ไม่ Deploy web, ไม่ส่งอีเมลใหม่. งานในรอบนี้เริ่มจาก schema แยกและ mock/ตรวจสอบ, ไม่เปิด scheduled sync จนตรวจ source และขอบเขตข้อมูลจริงครบ. V1.9 และรายการอื่นยังพัก.
+
