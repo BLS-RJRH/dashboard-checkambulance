@@ -499,3 +499,7 @@
 ### ขั้นต่อไป
 - เก็บชุดทดสอบไว้ staging เป็น evidence; อย่านำขึ้น active หรือใช้รวม Dashboard. ออกแบบ worker read-only Google Sheets API ด้วย least privilege (ต้องอนุมัติ credential/grant และ scheduler แยก) ตรวจ date/shift semantics จริง, raw/effective values vs display, full snapshot completeness และ read consistency; ตรวจ row count/ordinal/hash + anomalies + reconciliation ก่อน promote ด้วย transaction/guard. ประเมินขนาด/retention/quota ก่อน full import; zero data/partial/read change fail closed. ขออนุมัติก่อนเปิด sync อัตโนมัติหรือเปลี่ยนแหล่ง Dashboard. V1.7.4 และ Notification ทำงานเดิม.
 **วางไม้: ว่าง** — manual sample QA ผ่าน 9/9; ยังไม่มี full snapshot หรือ automatic sync. รอขอบเขต full import และอนุมัติ worker/credential/schedule แยก.
+
+
+## GPT — Full shadow import scope (31 ธ.ค. 2569)
+**ผู้ถือไม้: GPT** — เจ้าของอนุมัติ import ข้อมูลย้อนหลังทั้งหมด และขยายไปแจ้งซ่อม/บำรุงรักษา/ทะเบียนรถ รวมทุกแท็บที่เกี่ยวข้องซึ่งยืนยันต้นทางได้. Google Sheets คงเป็น writer เดียว; ไม่เปลี่ยน Dashboard/Notification/Apps Script/สิทธิ์, ไม่เปิด scheduler, ไม่ promote ชุดข้อมูลจนผ่าน parity. ตรวจแหล่งจริงและแยก schema private ก่อนนำเข้า; ห้าม raw/PII/link/secret ใน GitHub.
