@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildSnapshot,shouldStage} from './inspection-shadow-sync.mjs';
+const cells = Array(43).fill('');
+const row = (n, val='') => ({rowNumber:n,cells:cells.map((x,i)=>i===0?val:x)});
+const snap = rows=>buildSnapshot({rows,expectedRows:rows.length,complete:true,sourceName:'synthetic'});
+test('preserves all 43 fields and zero/false/null',()=>{const r=row(2);r.cells[2]=false;r.cells[3]=0;r.cells[4]=null;assert.deepEqual(snap([r]).rows[0].raw_cells,r.cells)});
+test('unchanged snapshot skipped',()=>assert.equal(shouldStage(snap([row(2)]),snap([row(2)])),false));
+test('edit detected',()=>assert.equal(shouldStage(snap([row(2,'corrected')]),snap([row(2)])),true));
+test('new row detected',()=>assert.equal(shouldStage(snap([row(2),row(3)]),snap([row(2)])),true));
+test('missing row detected without deletion',()=>assert.equal(shouldStage(snap([row(2)]),snap([row(2),row(3)])),true));
+test('equal cells in distinct source rows preserved',()=>assert.equal(snap([row(2),row(3)]).rows.length,2));
+test('order independent input, ordered source rows',()=>assert.equal(snap([row(3),row(2)]).content_sha256,snap([row(2),row(3)]).content_sha256));
+test('duplicate ordinal rejected',()=>assert.throws(()=>snap([row(2),row(2)]),/INVALID_ORDINAL/));
+test('missing fields rejected',()=>assert.throws(()=>snap([{rowNumber:2,cells:[]}]),/INVALID_CELLS/));
+test('incomplete fetch rejected',()=>assert.throws(()=>buildSnapshot({rows:[row(2)],expectedRows:2,complete:true,sourceName:'x'}),/INCOMPLETE_SOURCE/));
+test('partial source rejected',()=>assert.throws(()=>buildSnapshot({rows:[],expectedRows:0,complete:false,sourceName:'x'}),/INCOMPLETE_SOURCE/));
+test('invalid scalar rejected',()=>{const r=row(2);r.cells[0]=undefined;assert.throws(()=>snap([r]),/INVALID_CELLS/)});
