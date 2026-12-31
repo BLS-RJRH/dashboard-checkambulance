@@ -430,3 +430,10 @@
 ## GPT — V1.9 implementation (31 ธ.ค. 2569)
 **ผู้ถือไม้: GPT** — เจ้าของอนุมัติเริ่มพัฒนา V1.9; ฐาน main `d054cac`, HANDOFF `007fee9`. เริ่มเฉพาะ prototype และ KPI tests ใน branch แยก `work/executive-v19` จาก main; ไม่ deploy, ไม่ merge, ไม่เปลี่ยน Supabase/Apps Script/สิทธิ์จริง. Super Admin read-only เป็นข้อเสนอจนกว่าอนุมัติสิทธิ์จริง. ข้อมูลจำลองเท่านั้นในรอบแรก.
 
+### ผลรอบพัฒนา prototype
+- Branch `work/executive-v19` สร้างจาก main `d054cac`; commit `8549498` เพิ่ม executive.html, executive-kpi.mjs, executive-kpi.test.mjs, executive-preview.html (เปิด offline ไม่ต้องเชื่อมต่อ), executive-preview.test.mjs, V19-EXECUTIVE.md. ข้อมูลจำลองเท่านั้น; ไม่มี credential, PII, network calls หรือไฟล์ production เดิมเปลี่ยน.
+- รันจริง `node --test executive*.test.mjs` 20/20 PASS (17 KPI + 3 DOM-stub action tests). 262/270 = 97.0%, 8 เวรขาด, เปลี่ยนรถ/เดือน/6-12 เดือน, ขยายรายการและเรียก print handler ผ่าน smoke test. Chromium local ไม่มี binary จึงยังไม่ได้ยืนยันการ render/browser จริง, mobile, print output, auth หรือข้อมูลจริง. PM prototype ใช้ state จำลอง ไม่ได้ดึง scheduleStatus production. หน้า demo ไม่ใช่ authenticated production page.
+- ขั้นต่อไป: อ่าน V19-EXECUTIVE.md, owner ตรวจ preview/ยืนยัน KPI และ permission model. ตรวจ schema/read-only feasibility ของ gateway (A/date, C/shift, D/car, repair created_at/completed_at, PM schedule + mileage, registry status), source pagination/freshness. เขียน server-only aggregate และ permission check แบบ fail closed ใน branch เดิม; ต้องได้รับอนุมัติก่อนเปลี่ยนสิทธิ์จริง/Supabase/Apps Script. ทดสอบเทียบ Excel/repair/PM read-only, browser desktop/mobile, regressions. ขออนุมัติ merge/deploy แยกต่างหาก; V1.7.4 production คงเดิม, LINE พักท้ายสุด.
+
+**วางไม้: ว่าง** — prototype commit แล้ว พร้อมส่งต่อ Claude/GPT; ไม่มีการ Deploy.
+
